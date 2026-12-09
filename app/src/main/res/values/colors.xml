@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <color name="vet_primary">#0F766E</color>
+    <color name="vet_primary_dark">#115E59</color>
+    <color name="vet_primary_light">#CCFBF1</color>
+    <color name="vet_accent">#F97316</color>
+
+    <color name="vet_background">#F8FAFC</color>
+    <color name="vet_surface">#FFFFFF</color>
+    <color name="vet_border">#E2E8F0</color>
+
+    <color name="vet_text_primary">#0F172A</color>
+    <color name="vet_text_secondary">#475569</color>
+
+    <color name="status_ok">#15803D</color>
+    <color name="status_ok_bg">#DCFCE7</color>
+    <color name="status_warn">#B45309</color>
+    <color name="status_warn_bg">#FEF3C7</color>
+    <color name="status_danger">#B91C1C</color>
+    <color name="status_danger_bg">#FEE2E2</color>
 </resources>

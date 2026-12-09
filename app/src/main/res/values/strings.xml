@@ -1,3 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">VetCard</string>
+    <string name="app_subtitle">Carteira Digital de Vacinação Pet</string>
+
+    <string name="semaforo_titulo">Semáforo Imunológico</string>
+    <string name="status_em_dia">Em dia</string>
+    <string name="status_proximo">Reforço próximo</string>
+    <string name="status_atrasada">Atrasada</string>
+    <string name="status_todas">Todas</string>
+
+    <string name="proximo_reforco_titulo">Próximo reforço</string>
+    <string name="proximo_reforco_vazio">Nenhuma vacina cadastrada ainda. Registre a primeira dose para acompanhar os prazos.</string>
+
+    <string name="btn_nova_vacina">Nova Dose / Vacina</string>
+    <string name="btn_abrir_carteira">Abrir Carteira Digital</string>
+
+    <string name="cadastro_titulo_novo">Cadastrar Vacina</string>
+    <string name="cadastro_titulo_editar">Editar Vacina</string>
+    <string name="hint_nome_pet">Nome do pet *</string>
+    <string name="hint_especie_raca">Espécie e raça * (ex.: Cão - SRD)</string>
+    <string name="hint_codigo_chip">Código ou microchip (opcional)</string>
+    <string name="hint_vacina">Vacina ou procedimento *</string>
+    <string name="hint_data_aplicacao">Data da aplicação *</string>
+    <string name="hint_data_reforco">Próximo reforço *</string>
+    <string name="hint_lote_clinica">Lote / Clínica / Veterinário (opcional)</string>
+
+    <string name="btn_salvar">Salvar</string>
+    <string name="btn_atualizar">Atualizar</string>
+    <string name="btn_limpar">Limpar</string>
+    <string name="btn_calendario">Agendar lembrete no Calendário</string>
+
+    <string name="carteira_titulo">Carteira Digital</string>
+    <string name="hint_busca">Buscar por pet ou vacina</string>
+    <string name="carteira_vazia">Nenhuma dose encontrada com os filtros atuais.</string>
+    <string name="btn_editar">Editar</string>
+    <string name="btn_passaporte">Passaporte</string>
+    <string name="btn_excluir">Excluir</string>
 </resources>

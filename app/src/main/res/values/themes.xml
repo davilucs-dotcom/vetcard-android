@@ -1,9 +1,10 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.VetCard" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.VetCard" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/vet_primary</item>
+        <item name="colorOnPrimary">@color/vet_surface</item>
+        <item name="colorSecondary">@color/vet_accent</item>
+        <item name="android:statusBarColor">@color/vet_primary</item>
+        <item name="android:windowBackground">@color/vet_background</item>
     </style>
-
-    <style name="Theme.VetCard" parent="Base.Theme.VetCard"/>
 </resources>
