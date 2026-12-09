@@ -36,8 +36,4 @@ O aplicativo é estruturado em **3 Activities** principais:
 - `ui/`: `CadastroVacinaActivity`, `CarteiraDigitalActivity` e `VacinaAdapter`
 - `util/`: `DateSemaforoUtils`, `PassaportePdfGenerator` e `PetFotoUtils`
 
-## Como Executar
 
-1. Clone o repositório:
-   ```bash
-   git clone [https://github.com/davilucs-dotcom/vetcard-android.git](https://github.com/davilucs-dotcom/vetcard-android.git)
