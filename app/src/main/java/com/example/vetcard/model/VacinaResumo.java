@@ -6,6 +6,7 @@ public class VacinaResumo {
     private String nomePet;
     private String especieRaca;
     private String codigoChip;
+    private String fotoPath;
     private String nomeVacina;
     private String dataAplicacaoIso;
     private String dataReforcoIso;
@@ -49,6 +50,14 @@ public class VacinaResumo {
 
     public void setCodigoChip(String codigoChip) {
         this.codigoChip = codigoChip;
+    }
+
+    public String getFotoPath() {
+        return fotoPath;
+    }
+
+    public void setFotoPath(String fotoPath) {
+        this.fotoPath = fotoPath;
     }
 
     public String getNomeVacina() {

@@ -16,7 +16,9 @@ import androidx.core.graphics.drawable.DrawableCompat;
 import com.example.vetcard.R;
 import com.example.vetcard.model.VacinaResumo;
 import com.example.vetcard.util.DateSemaforoUtils;
+import com.example.vetcard.util.PetFotoUtils;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.imageview.ShapeableImageView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -75,6 +77,8 @@ public class VacinaAdapter extends BaseAdapter {
         }
 
         VacinaResumo item = getItem(position);
+        PetFotoUtils.carregarFoto(holder.ivFotoPet, item.getFotoPath());
+
         holder.tvPet.setText(item.getNomePet() + " (" + item.getEspecieRaca() + ")");
         holder.tvVacina.setText(item.getNomeVacina());
 
@@ -132,6 +136,7 @@ public class VacinaAdapter extends BaseAdapter {
     }
 
     private static class ViewHolder {
+        final ShapeableImageView ivFotoPet;
         final TextView tvPet;
         final TextView tvVacina;
         final LinearLayout badgeStatus;
@@ -144,6 +149,7 @@ public class VacinaAdapter extends BaseAdapter {
         final MaterialButton btnExcluir;
 
         ViewHolder(View view) {
+            ivFotoPet = view.findViewById(R.id.ivItemFotoPet);
             tvPet = view.findViewById(R.id.tvItemPet);
             tvVacina = view.findViewById(R.id.tvItemVacina);
             badgeStatus = view.findViewById(R.id.badgeStatus);

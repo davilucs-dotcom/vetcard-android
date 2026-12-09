@@ -40,5 +40,9 @@ public class VetCardDbHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE " + VetCardContract.PetEntry.TABLE_NAME
+                    + " ADD COLUMN " + VetCardContract.PetEntry.COL_FOTO_PATH + " TEXT;");
+        }
     }
 }

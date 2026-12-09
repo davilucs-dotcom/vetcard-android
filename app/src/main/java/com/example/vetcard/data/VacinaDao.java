@@ -160,6 +160,7 @@ public class VacinaDao {
                 "p." + PetEntry.COL_NOME + " AS nome_pet, " +
                 "p." + PetEntry.COL_ESPECIE_RACA + " AS especie_raca, " +
                 "p." + PetEntry.COL_CODIGO_CHIP + " AS codigo_chip, " +
+                "p." + PetEntry.COL_FOTO_PATH + " AS foto_path, " +
                 "v." + VacinaEntry.COL_NOME_VACINA + " AS nome_vacina, " +
                 "v." + VacinaEntry.COL_DATA_APLICACAO + " AS data_aplicacao, " +
                 "v." + VacinaEntry.COL_DATA_REFORCO + " AS data_reforco, " +
@@ -175,6 +176,10 @@ public class VacinaDao {
         r.setNomePet(c.getString(c.getColumnIndexOrThrow("nome_pet")));
         r.setEspecieRaca(c.getString(c.getColumnIndexOrThrow("especie_raca")));
         r.setCodigoChip(c.getString(c.getColumnIndexOrThrow("codigo_chip")));
+        int idxFoto = c.getColumnIndex("foto_path");
+        if (idxFoto != -1) {
+            r.setFotoPath(c.getString(idxFoto));
+        }
         r.setNomeVacina(c.getString(c.getColumnIndexOrThrow("nome_vacina")));
         r.setDataAplicacaoIso(c.getString(c.getColumnIndexOrThrow("data_aplicacao")));
         r.setDataReforcoIso(c.getString(c.getColumnIndexOrThrow("data_reforco")));

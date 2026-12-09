@@ -2,12 +2,17 @@
 <resources>
     <style name="Theme.VetCard" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/vet_primary</item>
-        <item name="colorOnPrimary">@color/vet_surface</item>
-        <item name="colorPrimaryContainer">@color/vet_primary_light</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorPrimaryContainer">#D1FAE5</item>
         <item name="colorOnPrimaryContainer">@color/vet_primary</item>
-        <item name="colorSecondary">@color/vet_accent</item>
+        <item name="colorSecondary">@color/vet_primary</item>
+        <item name="android:colorBackground">@color/vet_background</item>
         <item name="android:statusBarColor">@color/vet_background</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowBackground">@color/vet_background</item>
+    </style>
+
+    <style name="CircleImageView" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
     </style>
 </resources>

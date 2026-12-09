@@ -13,11 +13,13 @@
             android:orientation="vertical"
             android:padding="20dp">
 
+        <!-- Cabeçalho com botão Voltar -->
         <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:layout_marginBottom="16dp">
 
             <ImageButton
                     android:id="@+id/btnVoltar"
@@ -25,41 +27,78 @@
                     android:layout_height="48dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Voltar"
-                    android:src="@drawable/ic_arrow_back" />
+                    android:src="@drawable/ic_arrow_back"
+                    app:tint="@color/vet_primary" />
 
             <TextView
                     android:id="@+id/tvTituloCadastro"
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
-                    android:layout_weight="1"
-                    android:text="@string/cadastro_titulo_novo"
+                    android:text="Cadastrar Vacina"
                     android:textColor="@color/vet_primary"
                     android:textSize="22sp"
                     android:textStyle="bold" />
         </LinearLayout>
 
-        <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        <!-- Foto do pet -->
+        <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:hint="@string/hint_nome_pet">
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:layout_marginBottom="16dp">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/ivFotoPet"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_pet_placeholder"
+                    app:shapeAppearanceOverlay="@style/CircleImageView"
+                    app:strokeColor="@color/vet_primary"
+                    app:strokeWidth="1.5dp" />
+
+            <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnEscolherFoto"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="14dp"
+                    android:text="Foto do pet (opcional)"
+                    app:cornerRadius="12dp" />
+        </LinearLayout>
+
+        <!-- Nome do pet -->
+        <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilNomePet"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:hint="Nome do pet">
 
             <com.google.android.material.textfield.MaterialAutoCompleteTextView
                     android:id="@+id/actvNomePet"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:completionThreshold="1"
-                    android:inputType="textCapWords" />
+                    android:minHeight="56dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingTop="14dp"
+                    android:paddingBottom="14dp"
+                    android:inputType="textCapWords"
+                    android:completionThreshold="1" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- Espécie e raça -->
         <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilEspecieRaca"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="@string/hint_especie_raca">
+                android:layout_marginBottom="12dp"
+                android:hint="Espécie e raça (ex.: Cão - SRD)">
 
             <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etEspecieRaca"
@@ -68,75 +107,90 @@
                     android:inputType="textCapSentences" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- Código / Microchip -->
         <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilCodigoChip"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="@string/hint_codigo_chip">
+                android:layout_marginBottom="12dp"
+                android:hint="Código ou microchip (opcional)">
 
             <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etCodigoChip"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="textCapCharacters" />
+                    android:inputType="text" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- Vacina ou procedimento -->
         <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:id="@+id/tilNomeVacina"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="@string/hint_vacina">
+                android:layout_marginBottom="12dp"
+                android:hint="Vacina ou procedimento">
 
             <com.google.android.material.textfield.MaterialAutoCompleteTextView
                     android:id="@+id/actvNomeVacina"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:completionThreshold="1"
-                    android:inputType="textCapSentences" />
+                    android:minHeight="56dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingTop="14dp"
+                    android:paddingBottom="14dp"
+                    android:inputType="textCapSentences"
+                    android:completionThreshold="1" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- Data da aplicação -->
         <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilDataAplicacao"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="@string/hint_data_aplicacao"
+                android:layout_marginBottom="12dp"
+                android:hint="Data da aplicação"
                 app:helperText="Toque para escolher no calendário">
 
             <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etDataAplicacao"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:focusable="false"
                     android:clickable="true"
-                    android:cursorVisible="false"
-                    android:focusable="false" />
+                    android:inputType="none" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- Próximo reforço -->
         <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilDataReforco"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="@string/hint_data_reforco"
+                android:layout_marginBottom="12dp"
+                android:hint="Próximo reforço"
                 app:helperText="Preenchido automaticamente para +1 ano (editável)">
 
             <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etDataReforco"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:focusable="false"
                     android:clickable="true"
-                    android:cursorVisible="false"
-                    android:focusable="false" />
+                    android:inputType="none" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- Lote / Clínica / Veterinário -->
         <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilLoteClinica"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="@string/hint_lote_clinica">
+                android:layout_marginBottom="20dp"
+                android:hint="Lote / Clínica / Veterinário (opcional)">
 
             <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etLoteClinica"
@@ -145,45 +199,43 @@
                     android:inputType="textCapSentences" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- Botões Limpar e Salvar -->
         <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:layout_marginBottom="12dp">
 
             <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnLimpar"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="0dp"
                     android:layout_height="52dp"
-                    android:layout_marginEnd="8dp"
                     android:layout_weight="1"
-                    android:text="@string/btn_limpar"
-                    android:textColor="@color/vet_primary"
-                    app:cornerRadius="12dp"
-                    app:strokeColor="@color/vet_primary" />
+                    android:layout_marginEnd="8dp"
+                    android:text="Limpar"
+                    app:cornerRadius="12dp" />
 
             <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSalvar"
                     android:layout_width="0dp"
                     android:layout_height="52dp"
+                    android:layout_weight="1"
                     android:layout_marginStart="8dp"
-                    android:layout_weight="1.4"
-                    android:backgroundTint="@color/vet_primary"
-                    android:text="@string/btn_salvar"
-                    android:textColor="@color/vet_surface"
+                    android:text="Salvar"
                     app:cornerRadius="12dp" />
         </LinearLayout>
 
+        <!-- Agendar lembrete -->
         <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAgendarCalendario"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
-                android:layout_marginTop="12dp"
-                android:text="@string/btn_calendario"
-                android:textColor="@color/vet_accent"
-                app:cornerRadius="12dp"
-                app:strokeColor="@color/vet_accent" />
+                android:text="Agendar lembrete no Calendário"
+                android:textColor="#B45309"
+                app:strokeColor="#B45309"
+                app:cornerRadius="12dp" />
+
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

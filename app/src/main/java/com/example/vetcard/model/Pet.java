@@ -5,6 +5,7 @@ public class Pet {
     private String nome;
     private String especieRaca;
     private String codigoChip;
+    private String fotoPath;
 
     public Pet() {
     }
@@ -48,8 +49,20 @@ public class Pet {
         this.codigoChip = codigoChip;
     }
 
+    public String getFotoPath() {
+        return fotoPath;
+    }
+
+    public void setFotoPath(String fotoPath) {
+        this.fotoPath = fotoPath;
+    }
+
     @Override
     public String toString() {
-        return nome != null ? nome : "";
+        if (nome == null) return "";
+        if (especieRaca != null && !especieRaca.trim().isEmpty()) {
+            return nome + " (" + especieRaca + ")";
+        }
+        return nome;
     }
 }

@@ -1,38 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-        android:width="108dp"
-        android:height="108dp"
-        android:viewportWidth="108"
-        android:viewportHeight="108">
-    <group
-            android:pivotX="54"
-            android:pivotY="54"
-            android:scaleX="0.68"
-            android:scaleY="0.68">
-        <path
-                android:fillColor="#00000000"
-                android:strokeColor="#0F766E"
-                android:strokeWidth="4.5"
-                android:strokeLineCap="round"
-                android:strokeLineJoin="round"
-                android:pathData="M24,44 L24,72 C24,76.4 27.6,80 32,80 L76,80 C80.4,80 84,76.4 84,72 L84,44" />
-        <path
-                android:fillColor="#0F766E"
-                android:pathData="M54,44 C44,44 37,53 37,61 C37,66.5 41.5,70 46.5,70 C49.5,70 51.8,68.8 54,68.8 C56.2,68.8 58.5,70 61.5,70 C66.5,70 71,66.5 71,61 C71,53 64,44 54,44 Z" />
-        <path
-                android:fillColor="#0F766E"
-                android:pathData="M36,39 m-5.5,0 a5.5,7.5 -20 1,0 11,0 a5.5,7.5 -20 1,0 -11,0" />
-        <path
-                android:fillColor="#0F766E"
-                android:pathData="M47,30 m-5.5,7.5 a5.5,7.5 0 1,0 11,0 a5.5,7.5 0 1,0 -11,0" />
-        <path
-                android:fillColor="#0F766E"
-                android:pathData="M61,30 m-5.5,7.5 a5.5,7.5 0 1,0 11,0 a5.5,7.5 0 1,0 -11,0" />
-        <path
-                android:fillColor="#0F766E"
-                android:pathData="M72,39 m-5.5,0 a5.5,7.5 20 1,0 11,0 a5.5,7.5 20 1,0 -11,0" />
-        <path
-                android:fillColor="#FFFFFF"
-                android:pathData="M51,51 L57,51 L57,56 L62,56 L62,62 L57,62 L57,67 L51,67 L51,62 L46,62 L46,56 L51,56 Z" />
-    </group>
+        android:width="48dp"
+        android:height="48dp"
+        android:viewportWidth="48"
+        android:viewportHeight="48">
+
+    <!-- Fundo fechado em teal suave com borda limpa -->
+    <path
+            android:fillColor="#E0F2F1"
+            android:strokeColor="#1F6F6B"
+            android:strokeWidth="1.8"
+            android:pathData="M12,4 H36 A8,8 0 0,1 44,12 V36 A8,8 0 0,1 36,44 H12 A8,8 0 0,1 4,36 V12 A8,8 0 0,1 12,4 Z" />
+
+    <!-- Almofada principal da pata -->
+    <path
+            android:fillColor="#1F6F6B"
+            android:pathData="M24,20 C19.2,20 15.5,23.5 15.5,27.8 C15.5,31.2 18.2,33.5 21,33.5 C22.3,33.5 23.2,33 24,33 C24.8,33 25.7,33.5 27,33.5 C29.8,33.5 32.5,31.2 32.5,27.8 C32.5,23.5 28.8,20 24,20 Z" />
+
+    <!-- Dedos da pata -->
+    <path
+            android:fillColor="#1F6F6B"
+            android:pathData="M14.5,15.9 A2.6,2.6 0 1,0 14.5,21.1 A2.6,2.6 0 1,0 14.5,15.9 Z" />
+    <path
+            android:fillColor="#1F6F6B"
+            android:pathData="M20.2,12.0 A2.8,2.8 0 1,0 20.2,17.6 A2.8,2.8 0 1,0 20.2,12.0 Z" />
+    <path
+            android:fillColor="#1F6F6B"
+            android:pathData="M27.8,12.0 A2.8,2.8 0 1,0 27.8,17.6 A2.8,2.8 0 1,0 27.8,12.0 Z" />
+    <path
+            android:fillColor="#1F6F6B"
+            android:pathData="M33.5,15.9 A2.6,2.6 0 1,0 33.5,21.1 A2.6,2.6 0 1,0 33.5,15.9 Z" />
+
+    <!-- Cruz médica branca centralizada -->
+    <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M22.7,23.5 H25.3 V30.5 H22.7 Z" />
+    <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M20.5,25.7 H27.5 V28.3 H20.5 Z" />
 </vector>
