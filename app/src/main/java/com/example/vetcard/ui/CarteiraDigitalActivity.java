@@ -53,6 +53,8 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_carteira_digital);
 
+        findViewById(R.id.btnVoltar).setOnClickListener(v -> finish());
+
         vacinaDao = new VacinaDao(this);
         executor = Executors.newSingleThreadExecutor();
         mainHandler = new Handler(Looper.getMainLooper());

@@ -70,6 +70,8 @@ public class CadastroVacinaActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_cadastro_vacina);
 
+        findViewById(R.id.btnVoltar).setOnClickListener(v -> finish());
+
         petDao = new PetDao(this);
         vacinaDao = new VacinaDao(this);
         executor = Executors.newSingleThreadExecutor();

@@ -4,7 +4,8 @@
                                        android:layout_width="match_parent"
                                        android:layout_height="match_parent"
                                        android:background="@color/vet_background"
-                                       android:fillViewport="true">
+                                       android:fillViewport="true"
+                                       android:fitsSystemWindows="true">
 
     <LinearLayout
             android:layout_width="match_parent"
@@ -12,14 +13,31 @@
             android:orientation="vertical"
             android:padding="20dp">
 
-        <TextView
-                android:id="@+id/tvTituloCadastro"
+        <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/cadastro_titulo_novo"
-                android:textColor="@color/vet_primary"
-                android:textSize="22sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+            <ImageButton
+                    android:id="@+id/btnVoltar"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Voltar"
+                    android:src="@drawable/ic_arrow_back" />
+
+            <TextView
+                    android:id="@+id/tvTituloCadastro"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:text="@string/cadastro_titulo_novo"
+                    android:textColor="@color/vet_primary"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+        </LinearLayout>
 
         <com.google.android.material.textfield.TextInputLayout
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -84,7 +102,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:hint="@string/hint_data_aplicacao">
+                android:hint="@string/hint_data_aplicacao"
+                app:helperText="Toque para escolher no calendário">
 
             <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etDataAplicacao"
@@ -100,7 +119,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:hint="@string/hint_data_reforco">
+                android:hint="@string/hint_data_reforco"
+                app:helperText="Preenchido automaticamente para +1 ano (editável)">
 
             <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etDataReforco"

@@ -3,8 +3,11 @@
     <style name="Theme.VetCard" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/vet_primary</item>
         <item name="colorOnPrimary">@color/vet_surface</item>
+        <item name="colorPrimaryContainer">@color/vet_primary_light</item>
+        <item name="colorOnPrimaryContainer">@color/vet_primary</item>
         <item name="colorSecondary">@color/vet_accent</item>
-        <item name="android:statusBarColor">@color/vet_primary</item>
+        <item name="android:statusBarColor">@color/vet_background</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowBackground">@color/vet_background</item>
     </style>
 </resources>
