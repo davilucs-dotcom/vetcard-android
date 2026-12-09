@@ -1,0 +1,294 @@
+package com.example.vetcard.ui;
+
+import android.app.DatePickerDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.CalendarContract;
+import android.widget.ArrayAdapter;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.example.vetcard.R;
+import com.example.vetcard.data.PetDao;
+import com.example.vetcard.data.VacinaDao;
+import com.example.vetcard.model.Pet;
+import com.example.vetcard.model.Vacina;
+import com.example.vetcard.model.VacinaResumo;
+import com.example.vetcard.util.DateSemaforoUtils;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
+import com.google.android.material.textfield.TextInputEditText;
+
+import java.util.Calendar;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class CadastroVacinaActivity extends AppCompatActivity {
+
+    public static final String EXTRA_VACINA_ID = "extra_vacina_id";
+
+    private static final String[] VACINAS_COMUNS = {
+            "Antirrábica",
+            "V10 (Polivalente)",
+            "V8 (Polivalente)",
+            "Gripe Canina",
+            "Giárdia",
+            "Leishmaniose",
+            "Quádrupla Felina (V4)",
+            "Quíntupla Felina (V5)"
+    };
+
+    private TextView tvTituloCadastro;
+    private MaterialAutoCompleteTextView actvNomePet;
+    private TextInputEditText etEspecieRaca;
+    private TextInputEditText etCodigoChip;
+    private MaterialAutoCompleteTextView actvNomeVacina;
+    private TextInputEditText etDataAplicacao;
+    private TextInputEditText etDataReforco;
+    private TextInputEditText etLoteClinica;
+    private MaterialButton btnSalvar;
+    private MaterialButton btnLimpar;
+    private MaterialButton btnAgendarCalendario;
+
+    private PetDao petDao;
+    private VacinaDao vacinaDao;
+    private ExecutorService executor;
+    private Handler mainHandler;
+
+    private long vacinaIdEdicao = -1L;
+    private String dataAplicacaoIso = "";
+    private String dataReforcoIso = "";
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_cadastro_vacina);
+
+        petDao = new PetDao(this);
+        vacinaDao = new VacinaDao(this);
+        executor = Executors.newSingleThreadExecutor();
+        mainHandler = new Handler(Looper.getMainLooper());
+
+        inicializarViews();
+        configurarSugestoes();
+        configurarSeletoresDeData();
+
+        vacinaIdEdicao = getIntent().getLongExtra(EXTRA_VACINA_ID, -1L);
+        if (vacinaIdEdicao > 0) {
+            tvTituloCadastro.setText(R.string.cadastro_titulo_editar);
+            btnSalvar.setText(R.string.btn_atualizar);
+            carregarParaEdicao(vacinaIdEdicao);
+        }
+
+        btnSalvar.setOnClickListener(v -> salvarRegistro());
+        btnLimpar.setOnClickListener(v -> limparFormulario());
+        btnAgendarCalendario.setOnClickListener(v -> agendarNoCalendario());
+    }
+
+    private void inicializarViews() {
+        tvTituloCadastro = findViewById(R.id.tvTituloCadastro);
+        actvNomePet = findViewById(R.id.actvNomePet);
+        etEspecieRaca = findViewById(R.id.etEspecieRaca);
+        etCodigoChip = findViewById(R.id.etCodigoChip);
+        actvNomeVacina = findViewById(R.id.actvNomeVacina);
+        etDataAplicacao = findViewById(R.id.etDataAplicacao);
+        etDataReforco = findViewById(R.id.etDataReforco);
+        etLoteClinica = findViewById(R.id.etLoteClinica);
+        btnSalvar = findViewById(R.id.btnSalvar);
+        btnLimpar = findViewById(R.id.btnLimpar);
+        btnAgendarCalendario = findViewById(R.id.btnAgendarCalendario);
+    }
+
+    private void configurarSugestoes() {
+        ArrayAdapter<String> vacinaAdapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_dropdown_item_1line, VACINAS_COMUNS
+        );
+        actvNomeVacina.setAdapter(vacinaAdapter);
+
+        executor.execute(() -> {
+            List<Pet> pets = petDao.listarTodos();
+            mainHandler.post(() -> {
+                ArrayAdapter<Pet> petAdapter = new ArrayAdapter<>(
+                        this, android.R.layout.simple_dropdown_item_1line, pets
+                );
+                actvNomePet.setAdapter(petAdapter);
+                actvNomePet.setOnItemClickListener((parent, view, position, id) -> {
+                    Pet selecionado = (Pet) parent.getItemAtPosition(position);
+                    etEspecieRaca.setText(selecionado.getEspecieRaca());
+                    if (selecionado.getCodigoChip() != null) {
+                        etCodigoChip.setText(selecionado.getCodigoChip());
+                    }
+                });
+            });
+        });
+    }
+
+    private void configurarSeletoresDeData() {
+        etDataAplicacao.setOnClickListener(v -> abrirDatePicker(true));
+        etDataReforco.setOnClickListener(v -> abrirDatePicker(false));
+    }
+
+    private void abrirDatePicker(boolean isAplicacao) {
+        Calendar cal = Calendar.getInstance();
+        DatePickerDialog dialog = new DatePickerDialog(
+                this,
+                (view, year, month, dayOfMonth) -> {
+                    String iso = DateSemaforoUtils.formatarIso(year, month, dayOfMonth);
+                    if (isAplicacao) {
+                        dataAplicacaoIso = iso;
+                        etDataAplicacao.setText(DateSemaforoUtils.isoParaBr(iso));
+                        if (dataReforcoIso.isEmpty() || vacinaIdEdicao <= 0) {
+                            dataReforcoIso = DateSemaforoUtils.adicionarUmAnoIso(iso);
+                            etDataReforco.setText(DateSemaforoUtils.isoParaBr(dataReforcoIso));
+                        }
+                    } else {
+                        dataReforcoIso = iso;
+                        etDataReforco.setText(DateSemaforoUtils.isoParaBr(iso));
+                    }
+                },
+                cal.get(Calendar.YEAR),
+                cal.get(Calendar.MONTH),
+                cal.get(Calendar.DAY_OF_MONTH)
+        );
+        dialog.show();
+    }
+
+    private void carregarParaEdicao(long vacinaId) {
+        executor.execute(() -> {
+            VacinaResumo resumo = vacinaDao.buscarPorId(vacinaId);
+            mainHandler.post(() -> {
+                if (resumo == null) {
+                    Toast.makeText(this, "Registro não encontrado.", Toast.LENGTH_SHORT).show();
+                    finish();
+                    return;
+                }
+                actvNomePet.setText(resumo.getNomePet(), false);
+                etEspecieRaca.setText(resumo.getEspecieRaca());
+                if (resumo.getCodigoChip() != null) {
+                    etCodigoChip.setText(resumo.getCodigoChip());
+                }
+                actvNomeVacina.setText(resumo.getNomeVacina(), false);
+                dataAplicacaoIso = resumo.getDataAplicacaoIso();
+                dataReforcoIso = resumo.getDataReforcoIso();
+                etDataAplicacao.setText(DateSemaforoUtils.isoParaBr(dataAplicacaoIso));
+                etDataReforco.setText(DateSemaforoUtils.isoParaBr(dataReforcoIso));
+                if (resumo.getLoteClinica() != null) {
+                    etLoteClinica.setText(resumo.getLoteClinica());
+                }
+            });
+        });
+    }
+
+    private void salvarRegistro() {
+        String nomePet = textoDe(actvNomePet);
+        String especieRaca = textoDe(etEspecieRaca);
+        String codigoChip = textoDe(etCodigoChip);
+        String nomeVacina = textoDe(actvNomeVacina);
+        String loteClinica = textoDe(etLoteClinica);
+
+        if (nomePet.isEmpty()) {
+            actvNomePet.setError("Informe o nome do pet");
+            actvNomePet.requestFocus();
+            return;
+        }
+        if (especieRaca.isEmpty()) {
+            etEspecieRaca.setError("Informe a espécie e raça");
+            etEspecieRaca.requestFocus();
+            return;
+        }
+        if (nomeVacina.isEmpty()) {
+            actvNomeVacina.setError("Informe a vacina");
+            actvNomeVacina.requestFocus();
+            return;
+        }
+        if (dataAplicacaoIso.isEmpty() || dataReforcoIso.isEmpty()) {
+            Toast.makeText(this, "Selecione as datas de aplicação e reforço.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!DateSemaforoUtils.isReforcoValido(dataAplicacaoIso, dataReforcoIso)) {
+            Toast.makeText(this, "A data de reforço não pode ser anterior à aplicação.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        btnSalvar.setEnabled(false);
+        executor.execute(() -> {
+            long petId = petDao.buscarOuCriar(nomePet, especieRaca, codigoChip);
+            Vacina vacina = new Vacina();
+            vacina.setPetId(petId);
+            vacina.setNomeVacina(nomeVacina);
+            vacina.setDataAplicacaoIso(dataAplicacaoIso);
+            vacina.setDataReforcoIso(dataReforcoIso);
+            vacina.setLoteClinica(loteClinica);
+
+            if (vacinaIdEdicao > 0) {
+                vacina.setId(vacinaIdEdicao);
+                vacinaDao.atualizar(vacina);
+            } else {
+                vacinaDao.inserir(vacina);
+            }
+
+            mainHandler.post(() -> {
+                Toast.makeText(
+                        this,
+                        vacinaIdEdicao > 0 ? "Vacina atualizada!" : "Vacina registrada!",
+                        Toast.LENGTH_SHORT
+                ).show();
+                finish();
+            });
+        });
+    }
+
+    private void limparFormulario() {
+        actvNomePet.setText("");
+        etEspecieRaca.setText("");
+        etCodigoChip.setText("");
+        actvNomeVacina.setText("");
+        etDataAplicacao.setText("");
+        etDataReforco.setText("");
+        etLoteClinica.setText("");
+        dataAplicacaoIso = "";
+        dataReforcoIso = "";
+        actvNomePet.requestFocus();
+    }
+
+    private void agendarNoCalendario() {
+        String nomePet = textoDe(actvNomePet);
+        String nomeVacina = textoDe(actvNomeVacina);
+        if (nomePet.isEmpty() || nomeVacina.isEmpty() || dataReforcoIso.isEmpty()) {
+            Toast.makeText(this, "Preencha pet, vacina e data de reforço antes de agendar.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        long inicioMillis = DateSemaforoUtils.paraTimestampCalendario(dataReforcoIso);
+        Intent intent = new Intent(Intent.ACTION_INSERT)
+                .setData(CalendarContract.Events.CONTENT_URI)
+                .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, inicioMillis)
+                .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, inicioMillis + 3_600_000L)
+                .putExtra(CalendarContract.Events.TITLE, "Reforço VetCard: " + nomeVacina + " (" + nomePet + ")")
+                .putExtra(CalendarContract.Events.DESCRIPTION, "Lembrete de reforço vacinal registrado no VetCard.");
+
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "Nenhum aplicativo de calendário encontrado no aparelho.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private String textoDe(TextView tv) {
+        return tv.getText() != null ? tv.getText().toString().trim() : "";
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (executor != null) {
+            executor.shutdownNow();
+        }
+    }
+}
