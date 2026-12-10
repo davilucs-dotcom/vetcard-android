@@ -85,6 +85,33 @@ public final class DateSemaforoUtils {
         return adicionarPeriodoIso(dataIso, Calendar.MONTH, meses);
     }
 
+    public static int indiceIntervaloSugerido(String dataAplicacaoIso, String dataReforcoIso, String nomeVacina) {
+        Calendar calInicio = parseIsoCalendar(dataAplicacaoIso);
+        Calendar calFim = parseIsoCalendar(dataReforcoIso);
+        if (calInicio != null && calFim != null) {
+            zerarHorario(calInicio);
+            zerarHorario(calFim);
+            long diffDias = Math.round((calFim.getTimeInMillis() - calInicio.getTimeInMillis()) / 86_400_000.0d);
+            if (diffDias > 0 && diffDias <= 45) {
+                return 0; // 30 dias
+            }
+            if (diffDias > 45 && diffDias <= 120) {
+                return 1; // 90 dias
+            }
+            if (diffDias > 120 && diffDias <= 240) {
+                return 2; // 6 meses
+            }
+            if (diffDias > 240) {
+                return 3; // 1 ano
+            }
+        }
+        String nome = nomeVacina != null ? nomeVacina.toLowerCase(LOCALE_BR) : "";
+        if (nome.contains("vermífugo") || nome.contains("vermifugo") || nome.contains("antipulgas")) {
+            return 1; // 90 dias como padrão seguro
+        }
+        return 3; // 1 ano
+    }
+
     private static String adicionarPeriodoIso(String dataIso, int campoCalendar, int quantidade) {
         Calendar cal = parseIsoCalendar(dataIso);
         if (cal == null) {

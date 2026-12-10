@@ -50,6 +50,18 @@ public class VacinaDao {
         );
     }
 
+    public int contarPorPet(long petId) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        String sql = "SELECT COUNT(*) FROM " + VacinaEntry.TABLE_NAME +
+                " WHERE " + VacinaEntry.COL_PET_ID + " = ?";
+        try (Cursor c = db.rawQuery(sql, new String[]{String.valueOf(petId)})) {
+            if (c.moveToFirst()) {
+                return c.getInt(0);
+            }
+        }
+        return 0;
+    }
+
     public VacinaResumo buscarPorId(long vacinaId) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
         String sql = baseSelectJoin() + " WHERE v." + VacinaEntry.COL_ID + " = ? LIMIT 1";

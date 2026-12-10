@@ -17,12 +17,15 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
 
 import com.example.vetcard.R;
+import com.example.vetcard.data.PetDao;
 import com.example.vetcard.data.VacinaDao;
 import com.example.vetcard.model.Vacina;
 import com.example.vetcard.model.VacinaResumo;
 import com.example.vetcard.util.DateSemaforoUtils;
 import com.example.vetcard.util.PassaportePdfGenerator;
+import com.example.vetcard.util.PetFotoUtils;
 import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.io.File;
@@ -41,6 +44,7 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
     private ListView lvVacinas;
     private TextView tvEstadoVazio;
 
+    private PetDao petDao;
     private VacinaDao vacinaDao;
     private VacinaAdapter adapter;
     private ExecutorService executor;
@@ -57,6 +61,7 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
 
         findViewById(R.id.btnVoltar).setOnClickListener(v -> finish());
 
+        petDao = new PetDao(this);
         vacinaDao = new VacinaDao(this);
         executor = Executors.newSingleThreadExecutor();
         mainHandler = new Handler(Looper.getMainLooper());
@@ -65,6 +70,10 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
         chipGroupFiltro = findViewById(R.id.chipGroupFiltro);
         lvVacinas = findViewById(R.id.lvVacinas);
         tvEstadoVazio = findViewById(R.id.tvEstadoVazio);
+
+        FloatingActionButton fabNovaVacina = findViewById(R.id.fabNovaVacina);
+        fabNovaVacina.setOnClickListener(v ->
+                startActivity(new Intent(this, CadastroVacinaActivity.class)));
 
         adapter = new VacinaAdapter(this, this);
         lvVacinas.setAdapter(adapter);
@@ -151,28 +160,44 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
     @Override
     public void onRenovarHoje(VacinaResumo item) {
         String hojeIso = DateSemaforoUtils.hojeIso();
-        String reforcoIso = DateSemaforoUtils.adicionarUmAnoIso(hojeIso);
+        String[] datasReforco = {
+                DateSemaforoUtils.adicionarDiasIso(hojeIso, 30),
+                DateSemaforoUtils.adicionarDiasIso(hojeIso, 90),
+                DateSemaforoUtils.adicionarMesesIso(hojeIso, 6),
+                DateSemaforoUtils.adicionarUmAnoIso(hojeIso)
+        };
+        String[] opcoes = {
+                "30 dias (" + DateSemaforoUtils.isoParaBr(datasReforco[0]) + ")",
+                "90 dias (" + DateSemaforoUtils.isoParaBr(datasReforco[1]) + ")",
+                "6 meses (" + DateSemaforoUtils.isoParaBr(datasReforco[2]) + ")",
+                "1 ano (" + DateSemaforoUtils.isoParaBr(datasReforco[3]) + ")"
+        };
+
+        int indiceSugerido = DateSemaforoUtils.indiceIntervaloSugerido(
+                item.getDataAplicacaoIso(), item.getDataReforcoIso(), item.getNomeVacina());
+        final int[] escolhido = {indiceSugerido};
 
         new AlertDialog.Builder(this)
-                .setTitle("Renovar dose hoje")
-                .setMessage("Registrar nova dose de \"" + item.getNomeVacina() + "\" para "
-                        + item.getNomePet() + " hoje (" + DateSemaforoUtils.isoParaBr(hojeIso)
-                        + ") com próximo reforço em " + DateSemaforoUtils.isoParaBr(reforcoIso) + "?")
-                .setPositiveButton("Renovar", (dialog, which) -> executor.execute(() -> {
-                    Vacina novaDose = new Vacina();
-                    novaDose.setPetId(item.getPetId());
-                    novaDose.setNomeVacina(item.getNomeVacina());
-                    novaDose.setDataAplicacaoIso(hojeIso);
-                    novaDose.setDataReforcoIso(reforcoIso);
-                    novaDose.setLoteClinica(item.getLoteClinica());
-                    vacinaDao.inserir(novaDose);
+                .setTitle("Renovar: " + item.getNomeVacina() + " (" + item.getNomePet() + ")")
+                .setSingleChoiceItems(opcoes, indiceSugerido, (dialog, which) -> escolhido[0] = which)
+                .setPositiveButton("Renovar hoje", (dialog, which) -> {
+                    String reforcoIso = datasReforco[escolhido[0]];
+                    executor.execute(() -> {
+                        Vacina novaDose = new Vacina();
+                        novaDose.setPetId(item.getPetId());
+                        novaDose.setNomeVacina(item.getNomeVacina());
+                        novaDose.setDataAplicacaoIso(hojeIso);
+                        novaDose.setDataReforcoIso(reforcoIso);
+                        novaDose.setLoteClinica(item.getLoteClinica());
+                        vacinaDao.inserir(novaDose);
 
-                    mainHandler.post(() -> {
-                        if (isFinishing() || isDestroyed()) return;
-                        Toast.makeText(this, "Dose renovada! Histórico preservado.", Toast.LENGTH_SHORT).show();
-                        carregarLista();
+                        mainHandler.post(() -> {
+                            if (isFinishing() || isDestroyed()) return;
+                            Toast.makeText(this, "Dose renovada! Histórico preservado.", Toast.LENGTH_SHORT).show();
+                            carregarLista();
+                        });
                     });
-                }))
+                })
                 .setNegativeButton("Cancelar", null)
                 .show();
     }
@@ -246,13 +271,36 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
                 .setMessage("Deseja remover a vacina \"" + item.getNomeVacina() + "\" de " + item.getNomePet() + "?")
                 .setPositiveButton("Excluir", (dialog, which) -> executor.execute(() -> {
                     vacinaDao.excluir(item.getVacinaId());
+                    int restantes = vacinaDao.contarPorPet(item.getPetId());
                     mainHandler.post(() -> {
                         if (isFinishing() || isDestroyed()) return;
                         Toast.makeText(this, "Registro excluído.", Toast.LENGTH_SHORT).show();
                         carregarLista();
+                        if (restantes == 0) {
+                            perguntarExcluirPetSemDoses(item);
+                        }
                     });
                 }))
                 .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    private void perguntarExcluirPetSemDoses(VacinaResumo item) {
+        new AlertDialog.Builder(this)
+                .setTitle("Pet sem registros")
+                .setMessage("Todas as doses de \"" + item.getNomePet() + "\" foram removidas. Deseja remover também o cadastro e a foto dele?")
+                .setPositiveButton("Remover pet", (d, w) -> executor.execute(() -> {
+                    petDao.excluirPorId(item.getPetId());
+                    String foto = item.getFotoPath();
+                    if (foto != null && !foto.trim().isEmpty() && petDao.contarReferenciasFoto(foto) == 0) {
+                        PetFotoUtils.excluirFotoSeExistir(this, foto);
+                    }
+                    mainHandler.post(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        Toast.makeText(this, "Cadastro do pet removido.", Toast.LENGTH_SHORT).show();
+                    });
+                }))
+                .setNegativeButton("Manter pet", null)
                 .show();
     }
 

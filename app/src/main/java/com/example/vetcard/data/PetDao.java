@@ -72,6 +72,12 @@ public class PetDao {
         );
     }
 
+    public int excluirPorId(long petId) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        return db.delete(PetEntry.TABLE_NAME, PetEntry.COL_ID + " = ?",
+                new String[]{String.valueOf(petId)});
+    }
+
     public int contarReferenciasFoto(String fotoPath) {
         String fotoLimpa = normalizarOpcional(fotoPath);
         if (fotoLimpa == null) {
