@@ -120,11 +120,19 @@ public final class PassaportePdfGenerator {
             StaticLayout layoutPeso = criarLayout(peso, valorCampoPaint, colW);
             StaticLayout layoutChip = criarLayout(chip, valorCampoPaint, colW);
 
+            String textoSelo = apto
+                    ? "CRECHE / HOTEL: APTO (" + DateSemaforoUtils.diagnosticoCrecheHotel(dosesPet) + ")"
+                    : "CRECHE / HOTEL: PENDENTE — " + DateSemaforoUtils.diagnosticoCrecheHotel(dosesPet);
+            TextPaint seloPaint = criarTextPaint(apto ? "#15803D" : "#B45309", 9f, true);
+            int maxBadgeWidth = Math.max(160, larguraTextoCard - 12);
+            StaticLayout layoutSelo = criarLayout(textoSelo, seloPaint, maxBadgeWidth - 16);
+            int badgeHeight = Math.max(18, layoutSelo.getHeight() + 8);
+
             int alturaLinha1 = Math.max(layoutEspecie.getHeight(), layoutPeso.getHeight());
             int cardHeight = 14 + 12 + 4 + layoutNome.getHeight() + 10
                     + 11 + alturaLinha1 + 8
                     + 11 + layoutChip.getHeight() + 12
-                    + 22 + 14;
+                    + badgeHeight + 14;
             cardHeight = Math.max(cardHeight, FOTO_SIZE_PDF + 28);
 
             Paint cardBg = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -166,16 +174,14 @@ public final class PassaportePdfGenerator {
             desenharLayout(canvasRef[0], layoutChip, col1X, cy);
             cy += layoutChip.getHeight() + 10;
 
-            String textoSelo = apto
-                    ? "CRECHE / HOTEL: APTO (vacinas essenciais em dia)"
-                    : "CRECHE / HOTEL: PENDENTE (verificar protocolo)";
             desenharBadge(
                     canvasRef[0],
-                    textoSelo,
+                    layoutSelo,
+                    seloPaint,
                     col1X,
                     cy,
                     apto ? "#DCFCE7" : "#FEF3C7",
-                    apto ? "#15803D" : "#B45309"
+                    maxBadgeWidth
             );
 
             y = cardTop + cardHeight + 20;
@@ -381,14 +387,26 @@ public final class PassaportePdfGenerator {
         canvas.drawText(rotulo, x + padX, y + 11, tp);
     }
 
-    private static void desenharBadge(Canvas canvas, String texto, int x, int y, String bgHex, String textHex) {
-        TextPaint tp = criarTextPaint(textHex, 9f, true);
-        float textW = tp.measureText(texto);
+    private static void desenharBadge(
+            Canvas canvas,
+            StaticLayout layout,
+            TextPaint tp,
+            int x,
+            int y,
+            String bgHex,
+            int maxWidth
+    ) {
+        float maxLineW = 0f;
+        for (int i = 0; i < layout.getLineCount(); i++) {
+            maxLineW = Math.max(maxLineW, layout.getLineWidth(i));
+        }
+        float pillW = Math.min(maxWidth, maxLineW + 16f);
+        float pillH = Math.max(18f, layout.getHeight() + 8f);
         Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
         bg.setColor(Color.parseColor(bgHex));
-        RectF pill = new RectF(x, y, x + textW + 16, y + 18);
+        RectF pill = new RectF(x, y, x + pillW, y + pillH);
         canvas.drawRoundRect(pill, 9, 9, bg);
-        canvas.drawText(texto, x + 8, y + 12.5f, tp);
+        desenharLayout(canvas, layout, x + 8, y + 4);
     }
 
     private static void desenharBlocoCarimbo(Canvas canvas, int y, TextPaint labelPaint, TextPaint notaPaint) {

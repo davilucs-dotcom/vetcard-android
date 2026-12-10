@@ -30,6 +30,40 @@ public class VacinaDao {
         return db.insertOrThrow(VacinaEntry.TABLE_NAME, null, cv);
     }
 
+    public long renovarDose(long vacinaAntigaId, Vacina novaDose) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            if (vacinaAntigaId > 0) {
+                ContentValues arquivar = new ContentValues();
+                arquivar.put(VacinaEntry.COL_ATIVA, 0);
+                db.update(
+                        VacinaEntry.TABLE_NAME,
+                        arquivar,
+                        VacinaEntry.COL_ID + " = ?",
+                        new String[]{String.valueOf(vacinaAntigaId)}
+                );
+            }
+            novaDose.setAtiva(true);
+            long novoId = db.insertOrThrow(VacinaEntry.TABLE_NAME, null, paraContentValues(novaDose));
+            db.setTransactionSuccessful();
+            return novoId;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public void executarEmTransacao(Runnable acao) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            acao.run();
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
     public int atualizar(Vacina vacina) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         ContentValues cv = paraContentValues(vacina);
@@ -90,6 +124,18 @@ public class VacinaDao {
         return null;
     }
 
+    public List<VacinaResumo> listarTodasParaBackup() {
+        List<VacinaResumo> resultado = new ArrayList<>();
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        String sql = baseSelectJoin() + " ORDER BY v." + VacinaEntry.COL_DATA_APLICACAO + " ASC";
+        try (Cursor c = db.rawQuery(sql, null)) {
+            while (c.moveToNext()) {
+                resultado.add(mapearResumo(c));
+            }
+        }
+        return resultado;
+    }
+
     public List<VacinaResumo> listarResumo(String termoBusca, int filtroStatus) {
         return listarResumo(termoBusca, filtroStatus, -1L);
     }
@@ -101,6 +147,12 @@ public class VacinaDao {
         StringBuilder sql = new StringBuilder(baseSelectJoin());
         List<String> args = new ArrayList<>();
         List<String> condicoes = new ArrayList<>();
+
+        if (filtroStatus == DateSemaforoUtils.STATUS_HISTORICO) {
+            condicoes.add("v." + VacinaEntry.COL_ATIVA + " = 0");
+        } else {
+            condicoes.add("v." + VacinaEntry.COL_ATIVA + " = 1");
+        }
 
         if (petIdFiltro > 0) {
             condicoes.add("v." + VacinaEntry.COL_PET_ID + " = ?");
@@ -118,12 +170,17 @@ public class VacinaDao {
         if (!condicoes.isEmpty()) {
             sql.append(" WHERE ").append(String.join(" AND ", condicoes));
         }
-        sql.append(" ORDER BY v.").append(VacinaEntry.COL_DATA_REFORCO).append(" ASC");
+        if (filtroStatus == DateSemaforoUtils.STATUS_HISTORICO) {
+            sql.append(" ORDER BY v.").append(VacinaEntry.COL_DATA_APLICACAO).append(" DESC");
+        } else {
+            sql.append(" ORDER BY v.").append(VacinaEntry.COL_DATA_REFORCO).append(" ASC");
+        }
 
         try (Cursor c = db.rawQuery(sql.toString(), args.toArray(new String[0]))) {
             while (c.moveToNext()) {
                 VacinaResumo item = mapearResumo(c);
                 if (filtroStatus == DateSemaforoUtils.STATUS_TODOS
+                        || filtroStatus == DateSemaforoUtils.STATUS_HISTORICO
                         || DateSemaforoUtils.classificarSemaforo(item.getDataReforcoIso()) == filtroStatus) {
                     resultado.add(item);
                 }
@@ -133,10 +190,15 @@ public class VacinaDao {
     }
 
     public List<VacinaResumo> listarPorPet(long petId) {
+        return listarAtivasPorPet(petId);
+    }
+
+    public List<VacinaResumo> listarAtivasPorPet(long petId) {
         List<VacinaResumo> resultado = new ArrayList<>();
         SQLiteDatabase db = dbHelper.getReadableDatabase();
         String sql = baseSelectJoin() +
                 " WHERE v." + VacinaEntry.COL_PET_ID + " = ?" +
+                " AND v." + VacinaEntry.COL_ATIVA + " = 1" +
                 " ORDER BY v." + VacinaEntry.COL_DATA_REFORCO + " ASC";
 
         try (Cursor c = db.rawQuery(sql, new String[]{String.valueOf(petId)})) {
@@ -152,7 +214,8 @@ public class VacinaDao {
         String hoje = DateSemaforoUtils.hojeIso();
 
         String sqlProximo = baseSelectJoin() +
-                " WHERE v." + VacinaEntry.COL_DATA_REFORCO + " >= ?" +
+                " WHERE v." + VacinaEntry.COL_ATIVA + " = 1" +
+                " AND v." + VacinaEntry.COL_DATA_REFORCO + " >= ?" +
                 " ORDER BY v." + VacinaEntry.COL_DATA_REFORCO + " ASC LIMIT 1";
         try (Cursor c = db.rawQuery(sqlProximo, new String[]{hoje})) {
             if (c.moveToFirst()) {
@@ -161,6 +224,7 @@ public class VacinaDao {
         }
 
         String sqlFallback = baseSelectJoin() +
+                " WHERE v." + VacinaEntry.COL_ATIVA + " = 1" +
                 " ORDER BY v." + VacinaEntry.COL_DATA_REFORCO + " ASC LIMIT 1";
         try (Cursor c = db.rawQuery(sqlFallback, null)) {
             if (c.moveToFirst()) {
@@ -173,7 +237,9 @@ public class VacinaDao {
     public int[] contarPorStatus() {
         int[] contadores = new int[3];
         SQLiteDatabase db = dbHelper.getReadableDatabase();
-        String sql = "SELECT " + VacinaEntry.COL_DATA_REFORCO + " FROM " + VacinaEntry.TABLE_NAME;
+        String sql = "SELECT " + VacinaEntry.COL_DATA_REFORCO +
+                " FROM " + VacinaEntry.TABLE_NAME +
+                " WHERE " + VacinaEntry.COL_ATIVA + " = 1";
 
         try (Cursor c = db.rawQuery(sql, null)) {
             int idxReforco = c.getColumnIndexOrThrow(VacinaEntry.COL_DATA_REFORCO);
@@ -191,7 +257,8 @@ public class VacinaDao {
         String sql = "SELECT " + VacinaEntry.COL_PET_ID + ", " +
                 VacinaEntry.COL_NOME_VACINA + ", " +
                 VacinaEntry.COL_DATA_REFORCO +
-                " FROM " + VacinaEntry.TABLE_NAME;
+                " FROM " + VacinaEntry.TABLE_NAME +
+                " WHERE " + VacinaEntry.COL_ATIVA + " = 1";
 
         try (Cursor c = db.rawQuery(sql, null)) {
             int idxPetId = c.getColumnIndexOrThrow(VacinaEntry.COL_PET_ID);
@@ -203,6 +270,7 @@ public class VacinaDao {
                 resumo.setPetId(petId);
                 resumo.setNomeVacina(c.getString(idxNome));
                 resumo.setDataReforcoIso(c.getString(idxReforco));
+                resumo.setAtiva(true);
 
                 List<VacinaResumo> lista = dosesPorPet.get(petId);
                 if (lista == null) {
@@ -226,6 +294,7 @@ public class VacinaDao {
         cv.put(VacinaEntry.COL_NOME_VACINA, v.getNomeVacina().trim());
         cv.put(VacinaEntry.COL_DATA_APLICACAO, v.getDataAplicacaoIso());
         cv.put(VacinaEntry.COL_DATA_REFORCO, v.getDataReforcoIso());
+        cv.put(VacinaEntry.COL_ATIVA, v.isAtiva() ? 1 : 0);
         if (v.getLoteClinica() != null && !v.getLoteClinica().trim().isEmpty()) {
             cv.put(VacinaEntry.COL_LOTE_CLINICA, v.getLoteClinica().trim());
         } else {
@@ -245,7 +314,8 @@ public class VacinaDao {
                 "v." + VacinaEntry.COL_NOME_VACINA + " AS nome_vacina, " +
                 "v." + VacinaEntry.COL_DATA_APLICACAO + " AS data_aplicacao, " +
                 "v." + VacinaEntry.COL_DATA_REFORCO + " AS data_reforco, " +
-                "v." + VacinaEntry.COL_LOTE_CLINICA + " AS lote_clinica " +
+                "v." + VacinaEntry.COL_LOTE_CLINICA + " AS lote_clinica, " +
+                "v." + VacinaEntry.COL_ATIVA + " AS ativa " +
                 "FROM " + VacinaEntry.TABLE_NAME + " v " +
                 "INNER JOIN " + PetEntry.TABLE_NAME + " p ON v." + VacinaEntry.COL_PET_ID + " = p." + PetEntry.COL_ID;
     }
@@ -269,6 +339,8 @@ public class VacinaDao {
         r.setDataAplicacaoIso(c.getString(c.getColumnIndexOrThrow("data_aplicacao")));
         r.setDataReforcoIso(c.getString(c.getColumnIndexOrThrow("data_reforco")));
         r.setLoteClinica(c.getString(c.getColumnIndexOrThrow("lote_clinica")));
+        int idxAtiva = c.getColumnIndex("ativa");
+        r.setAtiva(idxAtiva == -1 || c.getInt(idxAtiva) == 1);
         return r;
     }
 }

@@ -6,12 +6,14 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.BaseAdapter;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.vetcard.R;
 import com.example.vetcard.model.VacinaResumo;
@@ -25,7 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class VacinaAdapter extends BaseAdapter {
+public class VacinaAdapter extends RecyclerView.Adapter<VacinaAdapter.ViewHolder> {
 
     public interface OnVacinaActionListener {
         void onRenovarHoje(VacinaResumo item);
@@ -44,6 +46,7 @@ public class VacinaAdapter extends BaseAdapter {
         this.context = context;
         this.inflater = LayoutInflater.from(context);
         this.listener = listener;
+        setHasStableIds(true);
     }
 
     public void atualizarLista(List<VacinaResumo> novosItens, Map<Long, Boolean> novaAptidao) {
@@ -59,13 +62,8 @@ public class VacinaAdapter extends BaseAdapter {
     }
 
     @Override
-    public int getCount() {
+    public int getItemCount() {
         return itens.size();
-    }
-
-    @Override
-    public VacinaResumo getItem(int position) {
-        return itens.get(position);
     }
 
     @Override
@@ -73,18 +71,16 @@ public class VacinaAdapter extends BaseAdapter {
         return itens.get(position).getVacinaId();
     }
 
+    @NonNull
     @Override
-    public View getView(int position, View convertView, ViewGroup parent) {
-        ViewHolder holder;
-        if (convertView == null) {
-            convertView = inflater.inflate(R.layout.item_vacina, parent, false);
-            holder = new ViewHolder(convertView);
-            convertView.setTag(holder);
-        } else {
-            holder = (ViewHolder) convertView.getTag();
-        }
+    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = inflater.inflate(R.layout.item_vacina, parent, false);
+        return new ViewHolder(view);
+    }
 
-        VacinaResumo item = getItem(position);
+    @Override
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+        VacinaResumo item = itens.get(position);
         String especie = item.getEspecieRaca() != null && !item.getEspecieRaca().isEmpty()
                 ? " (" + item.getEspecieRaca() + ")"
                 : "";
@@ -113,12 +109,15 @@ public class VacinaAdapter extends BaseAdapter {
             holder.tvLote.setVisibility(View.GONE);
         }
 
-        int status = DateSemaforoUtils.classificarSemaforo(item.getDataReforcoIso());
+        int status = item.isAtiva()
+                ? DateSemaforoUtils.classificarSemaforo(item.getDataReforcoIso())
+                : DateSemaforoUtils.STATUS_HISTORICO;
         aplicarBadgeStatus(holder, status);
 
         boolean apto = Boolean.TRUE.equals(aptidaoPorPet.get(item.getPetId()));
         aplicarSeloCreche(holder.tvSeloCreche, apto);
 
+        holder.btnRenovar.setVisibility(item.isAtiva() ? View.VISIBLE : View.GONE);
         holder.btnEditar.setOnClickListener(v -> listener.onEditar(item));
         holder.btnRenovar.setOnClickListener(v -> listener.onRenovarHoje(item));
         holder.btnMais.setOnClickListener(v -> {
@@ -138,8 +137,6 @@ public class VacinaAdapter extends BaseAdapter {
             });
             popup.show();
         });
-
-        return convertView;
     }
 
     private void aplicarBadgeStatus(ViewHolder holder, int status) {
@@ -147,7 +144,11 @@ public class VacinaAdapter extends BaseAdapter {
         int textColor;
         int iconRes;
 
-        if (status == DateSemaforoUtils.STATUS_ATRASADA) {
+        if (status == DateSemaforoUtils.STATUS_HISTORICO) {
+            bgColor = Color.parseColor("#E2E8F0");
+            textColor = Color.parseColor("#475569");
+            iconRes = R.drawable.ic_status_ok;
+        } else if (status == DateSemaforoUtils.STATUS_ATRASADA) {
             bgColor = Color.parseColor("#FFDAD6");
             textColor = Color.parseColor("#BA1A1A");
             iconRes = R.drawable.ic_status_danger;
@@ -178,7 +179,7 @@ public class VacinaAdapter extends BaseAdapter {
         tv.setTextColor(textColor);
     }
 
-    static class ViewHolder {
+    public static class ViewHolder extends RecyclerView.ViewHolder {
         final ShapeableImageView ivFotoPet;
         final TextView tvPet;
         final TextView tvVacina;
@@ -193,6 +194,7 @@ public class VacinaAdapter extends BaseAdapter {
         final ImageButton btnMais;
 
         ViewHolder(View view) {
+            super(view);
             ivFotoPet = view.findViewById(R.id.ivItemFotoPet);
             tvPet = view.findViewById(R.id.tvItemPet);
             tvVacina = view.findViewById(R.id.tvItemVacina);

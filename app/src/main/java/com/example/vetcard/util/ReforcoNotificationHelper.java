@@ -11,7 +11,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 
-import com.example.vetcard.ui.CarteiraDigitalActivity;
+import com.example.vetcard.MainActivity;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -137,9 +137,10 @@ public final class ReforcoNotificationHelper {
                 ? DateSemaforoUtils.STATUS_ATRASADA
                 : DateSemaforoUtils.STATUS_PROXIMO;
 
-        Intent abrirCarteira = new Intent(context, CarteiraDigitalActivity.class);
-        abrirCarteira.putExtra(CarteiraDigitalActivity.EXTRA_FILTRO_STATUS, filtroDestino);
-        abrirCarteira.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        Intent abrirCarteira = new Intent(context, MainActivity.class);
+        abrirCarteira.putExtra(MainActivity.EXTRA_ABA_INICIAL, MainActivity.ABA_CARTEIRA);
+        abrirCarteira.putExtra(MainActivity.EXTRA_FILTRO_STATUS, filtroDestino);
+        abrirCarteira.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
 
         PendingIntent contentIntent = PendingIntent.getActivity(
                 context,

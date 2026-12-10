@@ -13,6 +13,7 @@
     <string name="status_proximo">Reforço próximo</string>
     <string name="status_atrasada">Atrasada</string>
     <string name="status_todas">Todas</string>
+    <string name="status_historico">Histórico</string>
 
     <string name="proximo_reforco_titulo">Próximo reforço</string>
     <string name="proximo_reforco_vazio">Nenhuma vacina cadastrada ainda. Registre a primeira dose para acompanhar os prazos.</string>
@@ -45,6 +46,7 @@
     <string name="btn_editar">Editar</string>
     <string name="btn_passaporte">Passaporte</string>
     <string name="btn_excluir">Excluir</string>
+    <string name="btn_excluir_pet">Excluir pet</string>
     <string name="btn_renovar_hoje">Renovar hoje</string>
     <string name="desc_mais_acoes">Mais ações</string>
     <string name="selo_creche_apto">Creche/Hotel: Apto</string>

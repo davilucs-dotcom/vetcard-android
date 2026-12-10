@@ -12,6 +12,7 @@ public class VacinaResumo {
     private String dataAplicacaoIso;
     private String dataReforcoIso;
     private String loteClinica;
+    private boolean ativa = true;
 
     public long getVacinaId() {
         return vacinaId;
@@ -99,5 +100,13 @@ public class VacinaResumo {
 
     public void setLoteClinica(String loteClinica) {
         this.loteClinica = loteClinica;
+    }
+
+    public boolean isAtiva() {
+        return ativa;
+    }
+
+    public void setAtiva(boolean ativa) {
+        this.ativa = ativa;
     }
 }

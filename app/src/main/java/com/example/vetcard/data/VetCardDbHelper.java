@@ -36,6 +36,7 @@ public class VetCardDbHelper extends SQLiteOpenHelper {
         db.execSQL(VetCardContract.VacinaEntry.SQL_CREATE);
         db.execSQL(VetCardContract.VacinaEntry.SQL_INDEX_PET);
         db.execSQL(VetCardContract.VacinaEntry.SQL_INDEX_REFORCO);
+        db.execSQL(VetCardContract.VacinaEntry.SQL_INDEX_ATIVA);
     }
 
     @Override
@@ -50,6 +51,11 @@ public class VetCardDbHelper extends SQLiteOpenHelper {
         if (oldVersion < 4) {
             db.execSQL("ALTER TABLE " + VetCardContract.PetEntry.TABLE_NAME
                     + " ADD COLUMN " + VetCardContract.PetEntry.COL_PESO_KG + " REAL;");
+        }
+        if (oldVersion < 5) {
+            db.execSQL("ALTER TABLE " + VetCardContract.VacinaEntry.TABLE_NAME
+                    + " ADD COLUMN " + VetCardContract.VacinaEntry.COL_ATIVA + " INTEGER NOT NULL DEFAULT 1;");
+            db.execSQL(VetCardContract.VacinaEntry.SQL_INDEX_ATIVA);
         }
     }
 

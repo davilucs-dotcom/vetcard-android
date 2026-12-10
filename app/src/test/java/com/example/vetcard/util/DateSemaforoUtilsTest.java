@@ -53,6 +53,17 @@ public class DateSemaforoUtilsTest {
     }
 
     @Test
+    public void validarDataIso_aceitaApenasDatasReais() {
+        assertTrue(DateSemaforoUtils.isDataIsoValida("2026-12-09"));
+        assertTrue(DateSemaforoUtils.isDataIsoValida("2024-02-29"));
+        assertFalse(DateSemaforoUtils.isDataIsoValida("2026-02-29"));
+        assertFalse(DateSemaforoUtils.isDataIsoValida("2026-13-01"));
+        assertFalse(DateSemaforoUtils.isDataIsoValida("09/12/2026"));
+        assertFalse(DateSemaforoUtils.isDataIsoValida(""));
+        assertFalse(DateSemaforoUtils.isDataIsoValida(null));
+    }
+
+    @Test
     public void aptoCrecheHotel_exigeAntirrabicaEPolivalenteEmDia() {
         String hoje = DateSemaforoUtils.hojeIso();
         String futuro = DateSemaforoUtils.adicionarDiasIso(hoje, 60);
@@ -70,10 +81,66 @@ public class DateSemaforoUtilsTest {
         assertTrue(DateSemaforoUtils.isAptoCrecheHotel(Arrays.asList(antiAtrasada, antiEmDia, v4EmDia)));
     }
 
+    @Test
+    public void aptoCrecheHotel_ignoraDosesInativasDoHistorico() {
+        String hoje = DateSemaforoUtils.hojeIso();
+        String futuro = DateSemaforoUtils.adicionarDiasIso(hoje, 60);
+
+        VacinaResumo antiHistorica = criarDose("Antirrábica", futuro);
+        antiHistorica.setAtiva(false);
+        VacinaResumo v10Ativa = criarDose("V10 (Polivalente)", futuro);
+
+        assertFalse(DateSemaforoUtils.isAptoCrecheHotel(Arrays.asList(antiHistorica, v10Ativa)));
+        assertTrue(DateSemaforoUtils.diagnosticoCrecheHotel(Arrays.asList(antiHistorica, v10Ativa))
+                .contains("Antirrábica não registrada"));
+    }
+
+    @Test
+    public void diagnosticoCrecheHotel_explicaExatamenteOQueFaltaOuVenceu() {
+        String hoje = DateSemaforoUtils.hojeIso();
+        String futuro = DateSemaforoUtils.adicionarDiasIso(hoje, 90);
+        String passado = DateSemaforoUtils.adicionarDiasIso(hoje, -10);
+
+        assertEquals("Cadastre Antirrábica e Polivalente em dia",
+                DateSemaforoUtils.diagnosticoCrecheHotel(Collections.emptyList()));
+
+        VacinaResumo antiEmDia = criarDose("Antirrábica", futuro);
+        VacinaResumo v10EmDia = criarDose("V10 (Polivalente)", futuro);
+        VacinaResumo antiVencida = criarDose("Antirrábica", passado);
+        VacinaResumo v8Vencida = criarDose("V8 (Polivalente)", passado);
+
+        assertEquals("Vacinas essenciais em dia",
+                DateSemaforoUtils.diagnosticoCrecheHotel(Arrays.asList(antiEmDia, v10EmDia)));
+        assertEquals("Pendência: Polivalente (V8/V10 ou V4/V5) não registrada",
+                DateSemaforoUtils.diagnosticoCrecheHotel(Collections.singletonList(antiEmDia)));
+        assertEquals("Pendência: Antirrábica vencida",
+                DateSemaforoUtils.diagnosticoCrecheHotel(Arrays.asList(antiVencida, v10EmDia)));
+        assertEquals("Pendências: Antirrábica vencida e Polivalente vencida",
+                DateSemaforoUtils.diagnosticoCrecheHotel(Arrays.asList(antiVencida, v8Vencida)));
+    }
+
+    @Test
+    public void rotuloEPassaporte_tratamDoseHistoricaCorretamente() {
+        assertEquals("Renovada (Histórico)", DateSemaforoUtils.rotuloStatus(DateSemaforoUtils.STATUS_HISTORICO));
+
+        String hoje = DateSemaforoUtils.hojeIso();
+        String futuro = DateSemaforoUtils.adicionarDiasIso(hoje, 120);
+        VacinaResumo doseHistorica = criarDose("Antirrábica", futuro);
+        doseHistorica.setNomePet("Thor");
+        doseHistorica.setEspecieRaca("Cão - SRD");
+        doseHistorica.setDataAplicacaoIso("2025-01-10");
+        doseHistorica.setAtiva(false);
+
+        String texto = DateSemaforoUtils.gerarTextoPassaporte(Collections.singletonList(doseHistorica));
+        assertTrue(texto.contains("[Renovada (Histórico)]"));
+        assertTrue(texto.contains("PENDENTE"));
+    }
+
     private VacinaResumo criarDose(String nomeVacina, String reforcoIso) {
         VacinaResumo dose = new VacinaResumo();
         dose.setNomeVacina(nomeVacina);
         dose.setDataReforcoIso(reforcoIso);
+        dose.setAtiva(true);
         return dose;
     }
 }

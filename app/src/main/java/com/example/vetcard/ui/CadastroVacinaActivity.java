@@ -101,6 +101,7 @@ public class CadastroVacinaActivity extends AppCompatActivity {
 
     private final List<Pet> petsCadastrados = new ArrayList<>();
     private long vacinaIdEdicao = -1L;
+    private boolean vacinaAtivaEdicao = true;
     private long petIdEdicao = -1L;
     private long petIdPreSelecionado = -1L;
     private String dataAplicacaoIso = "";
@@ -279,6 +280,7 @@ public class CadastroVacinaActivity extends AppCompatActivity {
                 }
 
                 carregandoFormulario = true;
+                vacinaAtivaEdicao = resumo.isAtiva();
                 petIdEdicao = resumo.getPetId();
                 etNomePet.setText(resumo.getNomePet());
                 etEspecieRaca.setText(resumo.getEspecieRaca());
@@ -806,8 +808,10 @@ public class CadastroVacinaActivity extends AppCompatActivity {
 
             if (vacinaIdEdicao > 0) {
                 vacina.setId(vacinaIdEdicao);
+                vacina.setAtiva(vacinaAtivaEdicao);
                 vacinaDao.atualizar(vacina);
             } else {
+                vacina.setAtiva(true);
                 vacinaDao.inserir(vacina);
             }
 

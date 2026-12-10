@@ -144,6 +144,14 @@
                                 android:paddingVertical="4dp"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
+
+                        <TextView
+                                android:id="@+id/tvPerfilCrecheDetalhe"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:textColor="@color/vet_text_secondary"
+                                android:textSize="11sp" />
                     </LinearLayout>
 
                     <TextView
@@ -259,6 +267,17 @@
                     app:cornerRadius="12dp"
                     app:strokeColor="@color/vet_border" />
         </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPerfilExcluir"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:text="@string/btn_excluir_pet"
+                android:textColor="@color/status_danger"
+                app:cornerRadius="12dp"
+                app:strokeColor="@color/status_danger_bg" />
 
         <TextView
                 android:id="@+id/tvPerfilSemPets"

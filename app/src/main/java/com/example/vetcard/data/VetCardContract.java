@@ -3,7 +3,7 @@ package com.example.vetcard.data;
 public final class VetCardContract {
 
     public static final String DATABASE_NAME = "vetcard.db";
-    public static final int DATABASE_VERSION = 4;
+    public static final int DATABASE_VERSION = 5;
 
     private VetCardContract() {
     }
@@ -39,6 +39,7 @@ public final class VetCardContract {
         public static final String COL_DATA_APLICACAO = "data_aplicacao";
         public static final String COL_DATA_REFORCO = "data_reforco";
         public static final String COL_LOTE_CLINICA = "lote_clinica";
+        public static final String COL_ATIVA = "ativa";
 
         public static final String SQL_CREATE =
                 "CREATE TABLE " + TABLE_NAME + " (" +
@@ -48,6 +49,7 @@ public final class VetCardContract {
                         COL_DATA_APLICACAO + " TEXT NOT NULL, " +
                         COL_DATA_REFORCO + " TEXT NOT NULL, " +
                         COL_LOTE_CLINICA + " TEXT, " +
+                        COL_ATIVA + " INTEGER NOT NULL DEFAULT 1, " +
                         "FOREIGN KEY(" + COL_PET_ID + ") REFERENCES " +
                         PetEntry.TABLE_NAME + "(" + PetEntry.COL_ID + ") ON DELETE CASCADE" +
                         ");";
@@ -57,5 +59,8 @@ public final class VetCardContract {
 
         public static final String SQL_INDEX_REFORCO =
                 "CREATE INDEX idx_vacinas_reforco ON " + TABLE_NAME + "(" + COL_DATA_REFORCO + ");";
+
+        public static final String SQL_INDEX_ATIVA =
+                "CREATE INDEX idx_vacinas_ativa ON " + TABLE_NAME + "(" + COL_ATIVA + ");";
     }
 }

@@ -15,6 +15,7 @@ public final class DateSemaforoUtils {
     public static final int STATUS_EM_DIA = 0;
     public static final int STATUS_PROXIMO = 1;
     public static final int STATUS_ATRASADA = 2;
+    public static final int STATUS_HISTORICO = 3;
 
     public static final int DIAS_ALERTA_PROXIMO = 15;
 
@@ -119,6 +120,10 @@ public final class DateSemaforoUtils {
         return new SimpleDateFormat(FORMATO_ISO, Locale.US).format(cal.getTime());
     }
 
+    public static boolean isDataIsoValida(String dataIso) {
+        return parseIsoCalendar(dataIso) != null;
+    }
+
     public static boolean isReforcoValido(String dataAplicacaoIso, String dataReforcoIso) {
         if (dataAplicacaoIso == null || dataReforcoIso == null) {
             return false;
@@ -151,6 +156,9 @@ public final class DateSemaforoUtils {
     }
 
     public static String rotuloStatus(int status) {
+        if (status == STATUS_HISTORICO) {
+            return "Renovada (Histórico)";
+        }
         if (status == STATUS_ATRASADA) {
             return "Atrasada";
         }
@@ -161,29 +169,92 @@ public final class DateSemaforoUtils {
     }
 
     public static boolean isAptoCrecheHotel(List<VacinaResumo> dosesPet) {
-        if (dosesPet == null || dosesPet.isEmpty()) {
-            return false;
+        return avaliarCrecheHotel(dosesPet).apto;
+    }
+
+    public static String diagnosticoCrecheHotel(List<VacinaResumo> dosesPet) {
+        CrecheStatus status = avaliarCrecheHotel(dosesPet);
+        if (status.apto) {
+            return "Vacinas essenciais em dia";
         }
-        boolean temAntirrabicaEmDia = false;
-        boolean temPolivalenteEmDia = false;
+        if (dosesPet == null || dosesPet.isEmpty()) {
+            return "Cadastre Antirrábica e Polivalente em dia";
+        }
+
+        String faltaAnti = null;
+        if (!status.temAntirrabicaEmDia) {
+            faltaAnti = status.temAntirrabicaCadastrada ? "Antirrábica vencida" : "Antirrábica não registrada";
+        }
+        String faltaPoli = null;
+        if (!status.temPolivalenteEmDia) {
+            faltaPoli = status.temPolivalenteCadastrada ? "Polivalente vencida" : "Polivalente (V8/V10 ou V4/V5) não registrada";
+        }
+
+        if (faltaAnti != null && faltaPoli != null) {
+            return "Pendências: " + faltaAnti + " e " + faltaPoli;
+        }
+        if (faltaAnti != null) {
+            return "Pendência: " + faltaAnti;
+        }
+        return "Pendência: " + faltaPoli;
+    }
+
+    private static CrecheStatus avaliarCrecheHotel(List<VacinaResumo> dosesPet) {
+        CrecheStatus status = new CrecheStatus();
+        if (dosesPet == null || dosesPet.isEmpty()) {
+            return status;
+        }
 
         for (VacinaResumo dose : dosesPet) {
-            if (classificarSemaforo(dose.getDataReforcoIso()) == STATUS_ATRASADA) {
+            if (!dose.isAtiva()) {
                 continue;
             }
             String nome = dose.getNomeVacina() != null ? dose.getNomeVacina().toLowerCase(LOCALE_BR) : "";
-            if (nome.contains("rábica") || nome.contains("rabica") || nome.contains("antirrábica")) {
-                temAntirrabicaEmDia = true;
+            boolean emDia = classificarSemaforo(dose.getDataReforcoIso()) != STATUS_ATRASADA;
+
+            if (isAntirrabica(nome)) {
+                status.temAntirrabicaCadastrada = true;
+                if (emDia) {
+                    status.temAntirrabicaEmDia = true;
+                }
             }
-            if (nome.contains("v8") || nome.contains("v10") || nome.contains("v11")
-                    || nome.contains("polivalente") || nome.contains("quádrupla")
-                    || nome.contains("quadrupla") || nome.contains("quíntupla")
-                    || nome.contains("quintupla") || nome.contains("v3")
-                    || nome.contains("v4") || nome.contains("v5")) {
-                temPolivalenteEmDia = true;
+            if (isPolivalente(nome)) {
+                status.temPolivalenteCadastrada = true;
+                if (emDia) {
+                    status.temPolivalenteEmDia = true;
+                }
             }
         }
-        return temAntirrabicaEmDia && temPolivalenteEmDia;
+        status.apto = status.temAntirrabicaEmDia && status.temPolivalenteEmDia;
+        return status;
+    }
+
+    private static boolean isAntirrabica(String nomeLower) {
+        return nomeLower.contains("rábica")
+                || nomeLower.contains("rabica")
+                || nomeLower.contains("antirrábica");
+    }
+
+    private static boolean isPolivalente(String nomeLower) {
+        return nomeLower.contains("v8")
+                || nomeLower.contains("v10")
+                || nomeLower.contains("v11")
+                || nomeLower.contains("polivalente")
+                || nomeLower.contains("quádrupla")
+                || nomeLower.contains("quadrupla")
+                || nomeLower.contains("quíntupla")
+                || nomeLower.contains("quintupla")
+                || nomeLower.contains("v3")
+                || nomeLower.contains("v4")
+                || nomeLower.contains("v5");
+    }
+
+    private static final class CrecheStatus {
+        boolean temAntirrabicaCadastrada;
+        boolean temAntirrabicaEmDia;
+        boolean temPolivalenteCadastrada;
+        boolean temPolivalenteEmDia;
+        boolean apto;
     }
 
     public static String gerarTextoPassaporte(List<VacinaResumo> dosesPet) {
@@ -204,11 +275,12 @@ public final class DateSemaforoUtils {
             sb.append("Peso: ").append(String.format(LOCALE_BR, "%.1f kg", primeiro.getPesoKg())).append("\n");
         }
         sb.append("Status Creche/Hotel: ")
-                .append(apto ? "APTO (essenciais em dia)" : "PENDENTE (verificar protocolo)")
+                .append(apto ? "APTO (" + diagnosticoCrecheHotel(dosesPet) + ")"
+                        : "PENDENTE (" + diagnosticoCrecheHotel(dosesPet) + ")")
                 .append("\n\nVacinas registradas:\n");
 
         for (VacinaResumo dose : dosesPet) {
-            int status = classificarSemaforo(dose.getDataReforcoIso());
+            int status = dose.isAtiva() ? classificarSemaforo(dose.getDataReforcoIso()) : STATUS_HISTORICO;
             sb.append("- ").append(dose.getNomeVacina())
                     .append(" | Aplicada: ").append(isoParaBr(dose.getDataAplicacaoIso()))
                     .append(" | Reforço: ").append(isoParaBr(dose.getDataReforcoIso()))
