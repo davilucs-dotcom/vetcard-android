@@ -180,12 +180,14 @@ public final class PassaportePdfGenerator {
 
             y = cardTop + cardHeight + 20;
 
+            int secaoNumero = 1;
             if (!vacinas.isEmpty()) {
                 y = desenharSecaoTabela(
                         document, pageRef, canvasRef, pageNumber, y,
-                        "1. IMUNIZAÇÃO (VACINAS)", vacinas, nomePet,
+                        secaoNumero + ". IMUNIZAÇÃO (VACINAS)", vacinas, nomePet,
                         secaoPaint, tableHeaderPaint, cellBoldPaint, cellPaint, rodapePaint
                 );
+                secaoNumero++;
             }
 
             if (!antiparasitarios.isEmpty()) {
@@ -194,7 +196,7 @@ public final class PassaportePdfGenerator {
                 }
                 y = desenharSecaoTabela(
                         document, pageRef, canvasRef, pageNumber, y,
-                        "2. CONTROLE ANTIPARASITÁRIO", antiparasitarios, nomePet,
+                        secaoNumero + ". CONTROLE ANTIPARASITÁRIO", antiparasitarios, nomePet,
                         secaoPaint, tableHeaderPaint, cellBoldPaint, cellPaint, rodapePaint
                 );
             }

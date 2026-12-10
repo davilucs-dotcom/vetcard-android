@@ -633,6 +633,7 @@ public class MainActivity extends AppCompatActivity implements VacinaAdapter.OnV
         filtroStatusCarteira = statusFiltro;
         petIdFiltroCarteira = petId;
         marcarChipStatusCarteira(statusFiltro);
+        selecionarChipPorPetId(chipGroupPets, petId);
         bottomNav.setSelectedItemId(R.id.nav_carteira);
         carregarListaCarteira();
     }
@@ -708,6 +709,19 @@ public class MainActivity extends AppCompatActivity implements VacinaAdapter.OnV
         atualizandoChips = false;
     }
 
+    private void selecionarChipPorPetId(ChipGroup group, long petId) {
+        if (group == null || group.getChildCount() == 0) return;
+        atualizandoChips = true;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child instanceof Chip && child.getTag() instanceof Long && (Long) child.getTag() == petId) {
+                group.check(child.getId());
+                break;
+            }
+        }
+        atualizandoChips = false;
+    }
+
     private Chip criarChipFiltro(String texto, long petIdTag) {
         Chip chip = new Chip(this);
         ChipDrawable drawable = ChipDrawable.createFromAttributes(
@@ -749,6 +763,8 @@ public class MainActivity extends AppCompatActivity implements VacinaAdapter.OnV
     }
 
     private void atualizarAbaPets() {
+        selecionarChipPorPetId(chipGroupPerfilPets, petIdPerfilSelecionado);
+
         Pet pet = buscarPetNoCache(petIdPerfilSelecionado);
         if (pet == null) {
             cardPerfilPetSelecionado.setVisibility(View.GONE);
@@ -787,6 +803,8 @@ public class MainActivity extends AppCompatActivity implements VacinaAdapter.OnV
     }
 
     private void atualizarAbaPassaporte() {
+        selecionarChipPorPetId(chipGroupPassaportePets, petIdPassaporteSelecionado);
+
         Pet pet = buscarPetNoCache(petIdPassaporteSelecionado);
         if (pet == null) {
             cardPassaportePreview.setVisibility(View.GONE);
