@@ -3,7 +3,7 @@ package com.example.vetcard.data;
 public final class VetCardContract {
 
     public static final String DATABASE_NAME = "vetcard.db";
-    public static final int DATABASE_VERSION = 3;
+    public static final int DATABASE_VERSION = 4;
 
     private VetCardContract() {
     }
@@ -15,6 +15,7 @@ public final class VetCardContract {
         public static final String COL_ESPECIE_RACA = "especie_raca";
         public static final String COL_CODIGO_CHIP = "codigo_chip";
         public static final String COL_FOTO_PATH = "foto_path";
+        public static final String COL_PESO_KG = "peso_kg";
 
         public static final String SQL_CREATE =
                 "CREATE TABLE " + TABLE_NAME + " (" +
@@ -22,7 +23,8 @@ public final class VetCardContract {
                         COL_NOME + " TEXT NOT NULL, " +
                         COL_ESPECIE_RACA + " TEXT NOT NULL, " +
                         COL_CODIGO_CHIP + " TEXT, " +
-                        COL_FOTO_PATH + " TEXT" +
+                        COL_FOTO_PATH + " TEXT, " +
+                        COL_PESO_KG + " REAL" +
                         ");";
 
         public static final String SQL_INDEX_NOME =

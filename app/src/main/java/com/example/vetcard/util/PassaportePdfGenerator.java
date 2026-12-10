@@ -93,6 +93,11 @@ public final class PassaportePdfGenerator {
                 y += desenharTextoComQuebra(canvas, "Chip / Código: " + chip, textoPaint, MARGIN_X, y, larguraDadosPet);
                 y += 2;
             }
+            if (primeiro.getPesoKg() != null && primeiro.getPesoKg() > 0) {
+                String pesoFormatado = String.format(new Locale("pt", "BR"), "%.1f kg", primeiro.getPesoKg());
+                y += desenharTextoComQuebra(canvas, "Peso: " + pesoFormatado, textoPaint, MARGIN_X, y, larguraDadosPet);
+                y += 2;
+            }
             y += desenharTextoComQuebra(
                     canvas,
                     apto ? "Creche / Hotel: APTO (essenciais em dia)" : "Creche / Hotel: PENDENTE (verificar protocolo)",

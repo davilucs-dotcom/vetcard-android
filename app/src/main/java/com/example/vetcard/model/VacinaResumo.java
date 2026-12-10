@@ -7,6 +7,7 @@ public class VacinaResumo {
     private String especieRaca;
     private String codigoChip;
     private String fotoPath;
+    private Double pesoKg;
     private String nomeVacina;
     private String dataAplicacaoIso;
     private String dataReforcoIso;
@@ -58,6 +59,14 @@ public class VacinaResumo {
 
     public void setFotoPath(String fotoPath) {
         this.fotoPath = fotoPath;
+    }
+
+    public Double getPesoKg() {
+        return pesoKg;
+    }
+
+    public void setPesoKg(Double pesoKg) {
+        this.pesoKg = pesoKg;
     }
 
     public String getNomeVacina() {

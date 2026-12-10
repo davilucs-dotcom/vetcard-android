@@ -6,6 +6,7 @@ public class Pet {
     private String especieRaca;
     private String codigoChip;
     private String fotoPath;
+    private Double pesoKg;
 
     public Pet() {
     }
@@ -55,6 +56,14 @@ public class Pet {
 
     public void setFotoPath(String fotoPath) {
         this.fotoPath = fotoPath;
+    }
+
+    public Double getPesoKg() {
+        return pesoKg;
+    }
+
+    public void setPesoKg(Double pesoKg) {
+        this.pesoKg = pesoKg;
     }
 
     @Override

@@ -47,12 +47,12 @@ public class VetCardDbHelper extends SQLiteOpenHelper {
         if (oldVersion < 3) {
             migrarParaV3RemoverUniqueChip(db);
         }
+        if (oldVersion < 4) {
+            db.execSQL("ALTER TABLE " + VetCardContract.PetEntry.TABLE_NAME
+                    + " ADD COLUMN " + VetCardContract.PetEntry.COL_PESO_KG + " REAL;");
+        }
     }
 
-    /**
-     * Recria as tabelas pets e vacinas para remover a restrição UNIQUE de codigo_chip
-     * sem disparar ON DELETE CASCADE enquanto foreign_keys está habilitado na transação.
-     */
     private void migrarParaV3RemoverUniqueChip(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE vacinas_backup AS SELECT " +
                 VetCardContract.VacinaEntry.COL_ID + ", " +

@@ -2,258 +2,101 @@ package com.example.vetcard.util;
 
 import com.example.vetcard.model.VacinaResumo;
 
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
-import java.util.Date;
-import java.util.List;
-import java.util.Locale;
+import org.junit.Test;
 
-public final class DateSemaforoUtils {
+import java.util.Arrays;
+import java.util.Collections;
 
-    public static final int STATUS_TODOS = -1;
-    public static final int STATUS_EM_DIA = 0;
-    public static final int STATUS_PROXIMO = 1;
-    public static final int STATUS_ATRASADA = 2;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
-    public static final int DIAS_ALERTA_PROXIMO = 15;
+public class DateSemaforoUtilsTest {
 
-    private static final Locale LOCALE_BR = new Locale("pt", "BR");
-    private static final String FORMATO_ISO = "yyyy-MM-dd";
-    private static final String FORMATO_BR = "dd/MM/yyyy";
-
-    private DateSemaforoUtils() {
+    @Test
+    public void conversaoDatasIsoEBr_funcionaCorretamente() {
+        assertEquals("09/12/2026", DateSemaforoUtils.isoParaBr("2026-12-09"));
+        assertEquals("2026-12-09", DateSemaforoUtils.brParaIso("09/12/2026"));
+        assertEquals("", DateSemaforoUtils.isoParaBr(null));
+        assertNull(DateSemaforoUtils.brParaIso("31/02/2026"));
     }
 
-    public static String hojeIso() {
-        SimpleDateFormat sdf = new SimpleDateFormat(FORMATO_ISO, Locale.US);
-        return sdf.format(new Date());
+    @Test
+    public void calculoIntervalosReforco_funcionaCorretamente() {
+        assertEquals("2026-04-09", DateSemaforoUtils.adicionarDiasIso("2026-03-10", 30));
+        assertEquals("2026-06-08", DateSemaforoUtils.adicionarDiasIso("2026-03-10", 90));
+        assertEquals("2026-09-10", DateSemaforoUtils.adicionarMesesIso("2026-03-10", 6));
+        assertEquals("2027-03-10", DateSemaforoUtils.adicionarUmAnoIso("2026-03-10"));
+        assertEquals("2025-02-28", DateSemaforoUtils.adicionarUmAnoIso("2024-02-29"));
+        assertEquals("2027-01-14", DateSemaforoUtils.adicionarDiasIso("2026-12-15", 30));
     }
 
-    public static String hojeBr() {
-        SimpleDateFormat sdf = new SimpleDateFormat(FORMATO_BR, LOCALE_BR);
-        return sdf.format(new Date());
+    @Test
+    public void validarReforco_rejeitaDataAnteriorAplicacao() {
+        assertTrue(DateSemaforoUtils.isReforcoValido("2026-05-10", "2026-05-10"));
+        assertTrue(DateSemaforoUtils.isReforcoValido("2026-05-10", "2027-05-10"));
+        assertFalse(DateSemaforoUtils.isReforcoValido("2026-05-10", "2026-05-09"));
+        assertFalse(DateSemaforoUtils.isReforcoValido(null, "2026-05-10"));
     }
 
-    public static String isoParaBr(String dataIso) {
-        if (dataIso == null || dataIso.trim().isEmpty()) {
-            return "";
-        }
-        try {
-            SimpleDateFormat sdfIso = new SimpleDateFormat(FORMATO_ISO, Locale.US);
-            sdfIso.setLenient(false);
-            Date date = sdfIso.parse(dataIso.trim());
-            if (date == null) {
-                return dataIso;
-            }
-            return new SimpleDateFormat(FORMATO_BR, LOCALE_BR).format(date);
-        } catch (ParseException e) {
-            return dataIso;
-        }
+    @Test
+    public void classificarSemaforo_respeitaLimitesDeDias() {
+        String hoje = DateSemaforoUtils.hojeIso();
+        String ontem = DateSemaforoUtils.adicionarDiasIso(hoje, -1);
+        String em15Dias = DateSemaforoUtils.adicionarDiasIso(hoje, 15);
+        String em16Dias = DateSemaforoUtils.adicionarDiasIso(hoje, 16);
+
+        assertEquals(DateSemaforoUtils.STATUS_ATRASADA, DateSemaforoUtils.classificarSemaforo(ontem));
+        assertEquals(DateSemaforoUtils.STATUS_PROXIMO, DateSemaforoUtils.classificarSemaforo(hoje));
+        assertEquals(DateSemaforoUtils.STATUS_PROXIMO, DateSemaforoUtils.classificarSemaforo(em15Dias));
+        assertEquals(DateSemaforoUtils.STATUS_EM_DIA, DateSemaforoUtils.classificarSemaforo(em16Dias));
     }
 
-    public static String brParaIso(String dataBr) {
-        if (dataBr == null || dataBr.trim().isEmpty()) {
-            return null;
-        }
-        try {
-            SimpleDateFormat sdfBr = new SimpleDateFormat(FORMATO_BR, LOCALE_BR);
-            sdfBr.setLenient(false);
-            Date date = sdfBr.parse(dataBr.trim());
-            if (date == null) {
-                return null;
-            }
-            return new SimpleDateFormat(FORMATO_ISO, Locale.US).format(date);
-        } catch (ParseException e) {
-            return null;
-        }
+    @Test
+    public void aptoCrecheHotel_exigeAntirrabicaEPolivalenteEmDia() {
+        String hoje = DateSemaforoUtils.hojeIso();
+        String futuro = DateSemaforoUtils.adicionarDiasIso(hoje, 60);
+        String passado = DateSemaforoUtils.adicionarDiasIso(hoje, -5);
+
+        VacinaResumo antiEmDia = criarDose("Antirrábica", futuro);
+        VacinaResumo v10EmDia = criarDose("V10 (Polivalente)", futuro);
+        VacinaResumo antiAtrasada = criarDose("Antirrábica", passado);
+        VacinaResumo v4EmDia = criarDose("Quádrupla Felina (V4)", futuro);
+        VacinaResumo vermifugoEmDia = criarDose("Vermífugo", futuro);
+
+        assertFalse(DateSemaforoUtils.isAptoCrecheHotel(Collections.emptyList()));
+        assertFalse(DateSemaforoUtils.isAptoCrecheHotel(Collections.singletonList(antiEmDia)));
+        assertFalse(DateSemaforoUtils.isAptoCrecheHotel(Collections.singletonList(vermifugoEmDia)));
+        assertFalse(DateSemaforoUtils.isAptoCrecheHotel(Arrays.asList(antiAtrasada, v10EmDia)));
+        assertTrue(DateSemaforoUtils.isAptoCrecheHotel(Arrays.asList(antiEmDia, v10EmDia)));
+        assertTrue(DateSemaforoUtils.isAptoCrecheHotel(Arrays.asList(antiAtrasada, antiEmDia, v4EmDia)));
     }
 
-    public static String formatarIso(int year, int monthZeroBased, int dayOfMonth) {
-        return String.format(Locale.US, "%04d-%02d-%02d", year, monthZeroBased + 1, dayOfMonth);
+    @Test
+    public void gerarTextoPassaporte_incluiDadosDoPetEStatusCreche() {
+        String futuro = DateSemaforoUtils.adicionarDiasIso(DateSemaforoUtils.hojeIso(), 60);
+        VacinaResumo d1 = criarDose("Antirrábica", futuro);
+        d1.setNomePet("Thor");
+        d1.setEspecieRaca("Cão - SRD");
+        d1.setDataAplicacaoIso(DateSemaforoUtils.hojeIso());
+
+        VacinaResumo d2 = criarDose("V10 (Polivalente)", futuro);
+        d2.setNomePet("Thor");
+        d2.setEspecieRaca("Cão - SRD");
+        d2.setDataAplicacaoIso(DateSemaforoUtils.hojeIso());
+
+        String texto = DateSemaforoUtils.gerarTextoPassaporte(Arrays.asList(d1, d2));
+        assertTrue(texto.contains("Thor"));
+        assertTrue(texto.contains("APTO"));
+        assertTrue(texto.contains("Antirrábica"));
+        assertTrue(texto.contains("V10 (Polivalente)"));
     }
 
-    public static String adicionarUmAnoIso(String dataIso) {
-        return adicionarPeriodoIso(dataIso, Calendar.YEAR, 1);
-    }
-
-    public static String adicionarDiasIso(String dataIso, int dias) {
-        return adicionarPeriodoIso(dataIso, Calendar.DAY_OF_MONTH, dias);
-    }
-
-    public static String adicionarMesesIso(String dataIso, int meses) {
-        return adicionarPeriodoIso(dataIso, Calendar.MONTH, meses);
-    }
-
-    public static int indiceIntervaloSugerido(String dataAplicacaoIso, String dataReforcoIso, String nomeVacina) {
-        Calendar calInicio = parseIsoCalendar(dataAplicacaoIso);
-        Calendar calFim = parseIsoCalendar(dataReforcoIso);
-        if (calInicio != null && calFim != null) {
-            zerarHorario(calInicio);
-            zerarHorario(calFim);
-            long diffDias = Math.round((calFim.getTimeInMillis() - calInicio.getTimeInMillis()) / 86_400_000.0d);
-            if (diffDias > 0 && diffDias <= 45) {
-                return 0; // 30 dias
-            }
-            if (diffDias > 45 && diffDias <= 120) {
-                return 1; // 90 dias
-            }
-            if (diffDias > 120 && diffDias <= 240) {
-                return 2; // 6 meses
-            }
-            if (diffDias > 240) {
-                return 3; // 1 ano
-            }
-        }
-        String nome = nomeVacina != null ? nomeVacina.toLowerCase(LOCALE_BR) : "";
-        if (nome.contains("vermífugo") || nome.contains("vermifugo") || nome.contains("antipulgas")) {
-            return 1; // 90 dias como padrão seguro
-        }
-        return 3; // 1 ano
-    }
-
-    private static String adicionarPeriodoIso(String dataIso, int campoCalendar, int quantidade) {
-        Calendar cal = parseIsoCalendar(dataIso);
-        if (cal == null) {
-            return dataIso;
-        }
-        cal.add(campoCalendar, quantidade);
-        return new SimpleDateFormat(FORMATO_ISO, Locale.US).format(cal.getTime());
-    }
-
-    public static boolean isReforcoValido(String dataAplicacaoIso, String dataReforcoIso) {
-        if (dataAplicacaoIso == null || dataReforcoIso == null) {
-            return false;
-        }
-        return dataReforcoIso.compareTo(dataAplicacaoIso) >= 0;
-    }
-
-    public static long calcularDiasRestantes(String dataReforcoIso) {
-        Calendar alvo = parseIsoCalendar(dataReforcoIso);
-        if (alvo == null) {
-            return 0;
-        }
-        Calendar hoje = Calendar.getInstance();
-        zerarHorario(hoje);
-        zerarHorario(alvo);
-
-        long diffMillis = alvo.getTimeInMillis() - hoje.getTimeInMillis();
-        return Math.round(diffMillis / 86_400_000.0d);
-    }
-
-    public static int classificarSemaforo(String dataReforcoIso) {
-        long dias = calcularDiasRestantes(dataReforcoIso);
-        if (dias < 0) {
-            return STATUS_ATRASADA;
-        }
-        if (dias <= DIAS_ALERTA_PROXIMO) {
-            return STATUS_PROXIMO;
-        }
-        return STATUS_EM_DIA;
-    }
-
-    public static String rotuloStatus(int status) {
-        if (status == STATUS_ATRASADA) {
-            return "Atrasada";
-        }
-        if (status == STATUS_PROXIMO) {
-            return "Reforço próximo";
-        }
-        return "Em dia";
-    }
-
-    public static boolean isAptoCrecheHotel(List<VacinaResumo> dosesPet) {
-        if (dosesPet == null || dosesPet.isEmpty()) {
-            return false;
-        }
-        boolean temAntirrabicaEmDia = false;
-        boolean temPolivalenteEmDia = false;
-
-        for (VacinaResumo dose : dosesPet) {
-            if (classificarSemaforo(dose.getDataReforcoIso()) == STATUS_ATRASADA) {
-                continue;
-            }
-            String nome = dose.getNomeVacina() != null ? dose.getNomeVacina().toLowerCase(LOCALE_BR) : "";
-            if (nome.contains("rábica") || nome.contains("rabica") || nome.contains("antirrábica")) {
-                temAntirrabicaEmDia = true;
-            }
-            if (nome.contains("v8") || nome.contains("v10") || nome.contains("v11")
-                    || nome.contains("polivalente") || nome.contains("quádrupla")
-                    || nome.contains("quadrupla") || nome.contains("quíntupla")
-                    || nome.contains("quintupla") || nome.contains("v3")
-                    || nome.contains("v4") || nome.contains("v5")) {
-                temPolivalenteEmDia = true;
-            }
-        }
-        return temAntirrabicaEmDia && temPolivalenteEmDia;
-    }
-
-    public static String gerarTextoPassaporte(List<VacinaResumo> dosesPet) {
-        if (dosesPet == null || dosesPet.isEmpty()) {
-            return "";
-        }
-        VacinaResumo primeiro = dosesPet.get(0);
-        boolean apto = isAptoCrecheHotel(dosesPet);
-
-        StringBuilder sb = new StringBuilder();
-        sb.append("VETCARD - PASSAPORTE SANITÁRIO PET\n");
-        sb.append("Pet: ").append(primeiro.getNomePet())
-                .append(" (").append(primeiro.getEspecieRaca()).append(")\n");
-        if (primeiro.getCodigoChip() != null && !primeiro.getCodigoChip().trim().isEmpty()) {
-            sb.append("Chip/Código: ").append(primeiro.getCodigoChip().trim()).append("\n");
-        }
-        sb.append("Status Creche/Hotel: ")
-                .append(apto ? "APTO (essenciais em dia)" : "PENDENTE (verificar protocolo)")
-                .append("\n\nVacinas registradas:\n");
-
-        for (VacinaResumo dose : dosesPet) {
-            int status = classificarSemaforo(dose.getDataReforcoIso());
-            sb.append("- ").append(dose.getNomeVacina())
-                    .append(" | Aplicada: ").append(isoParaBr(dose.getDataAplicacaoIso()))
-                    .append(" | Reforço: ").append(isoParaBr(dose.getDataReforcoIso()))
-                    .append(" [").append(rotuloStatus(status)).append("]");
-            if (dose.getLoteClinica() != null && !dose.getLoteClinica().trim().isEmpty()) {
-                sb.append(" | Lote/Clínica: ").append(dose.getLoteClinica().trim());
-            }
-            sb.append("\n");
-        }
-        return sb.toString().trim();
-    }
-
-    public static long paraTimestampCalendario(String dataIso) {
-        Calendar cal = parseIsoCalendar(dataIso);
-        if (cal == null) {
-            cal = Calendar.getInstance();
-        }
-        cal.set(Calendar.HOUR_OF_DAY, 9);
-        cal.set(Calendar.MINUTE, 0);
-        cal.set(Calendar.SECOND, 0);
-        return cal.getTimeInMillis();
-    }
-
-    private static Calendar parseIsoCalendar(String dataIso) {
-        if (dataIso == null || dataIso.trim().isEmpty()) {
-            return null;
-        }
-        try {
-            SimpleDateFormat sdf = new SimpleDateFormat(FORMATO_ISO, Locale.US);
-            sdf.setLenient(false);
-            Date date = sdf.parse(dataIso.trim());
-            if (date == null) {
-                return null;
-            }
-            Calendar cal = Calendar.getInstance();
-            cal.setTime(date);
-            return cal;
-        } catch (ParseException e) {
-            return null;
-        }
-    }
-
-    private static void zerarHorario(Calendar cal) {
-        cal.set(Calendar.HOUR_OF_DAY, 0);
-        cal.set(Calendar.MINUTE, 0);
-        cal.set(Calendar.SECOND, 0);
-        cal.set(Calendar.MILLISECOND, 0);
+    private VacinaResumo criarDose(String nomeVacina, String reforcoIso) {
+        VacinaResumo dose = new VacinaResumo();
+        dose.setNomeVacina(nomeVacina);
+        dose.setDataReforcoIso(reforcoIso);
+        return dose;
     }
 }

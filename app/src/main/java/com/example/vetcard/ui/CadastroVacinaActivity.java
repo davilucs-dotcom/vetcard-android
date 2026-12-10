@@ -66,12 +66,14 @@ public class CadastroVacinaActivity extends AppCompatActivity {
     private ShapeableImageView ivFotoPet;
     private TextInputLayout tilNomePet;
     private TextInputLayout tilEspecieRaca;
+    private TextInputLayout tilPesoKg;
     private TextInputLayout tilNomeVacina;
     private TextInputLayout tilDataAplicacao;
     private TextInputLayout tilDataReforco;
     private MaterialAutoCompleteTextView actvNomePet;
     private TextInputEditText etEspecieRaca;
     private TextInputEditText etCodigoChip;
+    private TextInputEditText etPesoKg;
     private MaterialAutoCompleteTextView actvNomeVacina;
     private TextInputEditText etDataAplicacao;
     private TextInputEditText etDataReforco;
@@ -161,12 +163,14 @@ public class CadastroVacinaActivity extends AppCompatActivity {
         ivFotoPet = findViewById(R.id.ivFotoPet);
         tilNomePet = findViewById(R.id.tilNomePet);
         tilEspecieRaca = findViewById(R.id.tilEspecieRaca);
+        tilPesoKg = findViewById(R.id.tilPesoKg);
         tilNomeVacina = findViewById(R.id.tilNomeVacina);
         tilDataAplicacao = findViewById(R.id.tilDataAplicacao);
         tilDataReforco = findViewById(R.id.tilDataReforco);
         actvNomePet = findViewById(R.id.actvNomePet);
         etEspecieRaca = findViewById(R.id.etEspecieRaca);
         etCodigoChip = findViewById(R.id.etCodigoChip);
+        etPesoKg = findViewById(R.id.etPesoKg);
         actvNomeVacina = findViewById(R.id.actvNomeVacina);
         etDataAplicacao = findViewById(R.id.etDataAplicacao);
         etDataReforco = findViewById(R.id.etDataReforco);
@@ -180,6 +184,7 @@ public class CadastroVacinaActivity extends AppCompatActivity {
     private void configurarLimpezaErros() {
         adicionarLimpezaErro(actvNomePet, tilNomePet);
         adicionarLimpezaErro(etEspecieRaca, tilEspecieRaca);
+        adicionarLimpezaErro(etPesoKg, tilPesoKg);
         adicionarLimpezaErro(actvNomeVacina, tilNomeVacina);
     }
 
@@ -240,6 +245,7 @@ public class CadastroVacinaActivity extends AppCompatActivity {
                     actvNomePet.setText(selecionado.getNome(), false);
                     etEspecieRaca.setText(selecionado.getEspecieRaca());
                     etCodigoChip.setText(selecionado.getCodigoChip() != null ? selecionado.getCodigoChip() : "");
+                    etPesoKg.setText(formatarPesoParaInput(selecionado.getPesoKg()));
                     fotoPathAtual = selecionado.getFotoPath() != null ? selecionado.getFotoPath() : "";
                     if (vacinaIdEdicao <= 0) {
                         fotoPathOriginalBanco = fotoPathAtual;
@@ -461,6 +467,7 @@ public class CadastroVacinaActivity extends AppCompatActivity {
                 if (resumo.getCodigoChip() != null) {
                     etCodigoChip.setText(resumo.getCodigoChip());
                 }
+                etPesoKg.setText(formatarPesoParaInput(resumo.getPesoKg()));
                 actvNomeVacina.setText(resumo.getNomeVacina(), false);
                 ultimoChipSugeridoPorVacina = chipSugeridoParaVacina(resumo.getNomeVacina());
                 reforcoManualmenteEditado = false;
@@ -485,6 +492,7 @@ public class CadastroVacinaActivity extends AppCompatActivity {
         String nomePet = textoDe(actvNomePet);
         String especieRaca = textoDe(etEspecieRaca);
         String codigoChip = textoDe(etCodigoChip);
+        String pesoTexto = textoDe(etPesoKg);
         String nomeVacina = textoDe(actvNomeVacina);
         String loteClinica = textoDe(etLoteClinica);
 
@@ -498,6 +506,23 @@ public class CadastroVacinaActivity extends AppCompatActivity {
             etEspecieRaca.requestFocus();
             return;
         }
+
+        Double pesoKg = null;
+        if (!pesoTexto.isEmpty()) {
+            try {
+                pesoKg = Double.parseDouble(pesoTexto.replace(",", "."));
+                if (pesoKg <= 0 || pesoKg > 250) {
+                    tilPesoKg.setError("Informe um peso válido");
+                    etPesoKg.requestFocus();
+                    return;
+                }
+            } catch (NumberFormatException e) {
+                tilPesoKg.setError("Peso inválido");
+                etPesoKg.requestFocus();
+                return;
+            }
+        }
+
         if (nomeVacina.isEmpty()) {
             tilNomeVacina.setError("Informe a vacina ou procedimento");
             actvNomeVacina.requestFocus();
@@ -516,14 +541,15 @@ public class CadastroVacinaActivity extends AppCompatActivity {
             return;
         }
 
+        final Double pesoFinal = pesoKg;
         btnSalvar.setEnabled(false);
         executor.execute(() -> {
             long petId;
             if (vacinaIdEdicao > 0 && petIdEdicao > 0) {
                 petId = petIdEdicao;
-                petDao.atualizarPet(petId, nomePet, especieRaca, codigoChip, fotoPathAtual);
+                petDao.atualizarPet(petId, nomePet, especieRaca, codigoChip, fotoPathAtual, pesoFinal);
             } else {
-                petId = petDao.buscarOuCriar(nomePet, especieRaca, codigoChip, fotoPathAtual);
+                petId = petDao.buscarOuCriar(nomePet, especieRaca, codigoChip, fotoPathAtual, pesoFinal);
             }
 
             Vacina vacina = new Vacina();
@@ -555,6 +581,13 @@ public class CadastroVacinaActivity extends AppCompatActivity {
         });
     }
 
+    private String formatarPesoParaInput(Double pesoKg) {
+        if (pesoKg == null || pesoKg <= 0) {
+            return "";
+        }
+        return String.format(Locale.US, "%.1f", pesoKg).replace(".0", "");
+    }
+
     private void limparFotosNaoUtilizadasAposSalvar() {
         for (String temp : fotosTemporariasCriadas) {
             if (!temp.equals(fotoPathAtual)) {
@@ -571,6 +604,7 @@ public class CadastroVacinaActivity extends AppCompatActivity {
     private void limparErros() {
         tilNomePet.setError(null);
         tilEspecieRaca.setError(null);
+        tilPesoKg.setError(null);
         tilNomeVacina.setError(null);
         tilDataAplicacao.setError(null);
         tilDataReforco.setError(null);
@@ -582,6 +616,7 @@ public class CadastroVacinaActivity extends AppCompatActivity {
         actvNomePet.setText("");
         etEspecieRaca.setText("");
         etCodigoChip.setText("");
+        etPesoKg.setText("");
         actvNomeVacina.setText("");
         etDataAplicacao.setText("");
         etDataReforco.setText("");
@@ -617,8 +652,8 @@ public class CadastroVacinaActivity extends AppCompatActivity {
                 .setData(CalendarContract.Events.CONTENT_URI)
                 .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, inicioMillis)
                 .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, inicioMillis + 3_600_000L)
-                .putExtra(CalendarContract.Events.TITLE, "Reforço VetCard: " + nomeVacina + " (" + nomePet + ")")
-                .putExtra(CalendarContract.Events.DESCRIPTION, "Lembrete de reforço vacinal registrado no VetCard.");
+                .putExtra(CalendarContract.EXTRA_TITLE, "Reforço VetCard: " + nomeVacina + " (" + nomePet + ")")
+                .putExtra(CalendarContract.EXTRA_DESCRIPTION, "Lembrete de reforço vacinal registrado no VetCard.");
 
         try {
             startActivity(intent);

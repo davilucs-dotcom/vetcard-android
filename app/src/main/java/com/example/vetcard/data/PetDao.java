@@ -20,10 +20,14 @@ public class PetDao {
     }
 
     public long buscarOuCriar(String nome, String especieRaca, String codigoChip) {
-        return buscarOuCriar(nome, especieRaca, codigoChip, null);
+        return buscarOuCriar(nome, especieRaca, codigoChip, null, null);
     }
 
     public long buscarOuCriar(String nome, String especieRaca, String codigoChip, String fotoPath) {
+        return buscarOuCriar(nome, especieRaca, codigoChip, fotoPath, null);
+    }
+
+    public long buscarOuCriar(String nome, String especieRaca, String codigoChip, String fotoPath, Double pesoKg) {
         String nomeLimpo = nome.trim();
         String especieLimpa = especieRaca.trim();
         String chipLimpo = normalizarOpcional(codigoChip);
@@ -38,7 +42,7 @@ public class PetDao {
         try (Cursor c = db.rawQuery(sql, new String[]{nomeLimpo, especieLimpa})) {
             if (c.moveToFirst()) {
                 long petId = c.getLong(c.getColumnIndexOrThrow(PetEntry.COL_ID));
-                atualizarDadosPet(db, petId, nomeLimpo, especieLimpa, chipLimpo, fotoLimpa, false);
+                atualizarDadosPet(db, petId, nomeLimpo, especieLimpa, chipLimpo, fotoLimpa, pesoKg, false);
                 return petId;
             }
         }
@@ -56,10 +60,20 @@ public class PetDao {
         } else {
             cv.putNull(PetEntry.COL_FOTO_PATH);
         }
+        if (pesoKg != null && pesoKg > 0) {
+            cv.put(PetEntry.COL_PESO_KG, pesoKg);
+        } else {
+            cv.putNull(PetEntry.COL_PESO_KG);
+        }
         return db.insertOrThrow(PetEntry.TABLE_NAME, null, cv);
     }
 
     public void atualizarPet(long petId, String nome, String especieRaca, String codigoChip, String fotoPath) {
+        atualizarPet(petId, nome, especieRaca, codigoChip, fotoPath, null);
+    }
+
+    public void atualizarPet(long petId, String nome, String especieRaca, String codigoChip,
+                             String fotoPath, Double pesoKg) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         atualizarDadosPet(
                 db,
@@ -68,14 +82,18 @@ public class PetDao {
                 especieRaca.trim(),
                 normalizarOpcional(codigoChip),
                 normalizarOpcional(fotoPath),
+                pesoKg,
                 true
         );
     }
 
     public int excluirPorId(long petId) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
-        return db.delete(PetEntry.TABLE_NAME, PetEntry.COL_ID + " = ?",
-                new String[]{String.valueOf(petId)});
+        return db.delete(
+                PetEntry.TABLE_NAME,
+                PetEntry.COL_ID + " = ?",
+                new String[]{String.valueOf(petId)}
+        );
     }
 
     public int contarReferenciasFoto(String fotoPath) {
@@ -95,7 +113,8 @@ public class PetDao {
     }
 
     private void atualizarDadosPet(SQLiteDatabase db, long petId, String nome, String especieRaca,
-                                   String chip, String fotoPath, boolean permitirLimparOpcionais) {
+                                   String chip, String fotoPath, Double pesoKg,
+                                   boolean permitirLimparOpcionais) {
         ContentValues cv = new ContentValues();
         cv.put(PetEntry.COL_NOME, nome);
         cv.put(PetEntry.COL_ESPECIE_RACA, especieRaca);
@@ -108,6 +127,11 @@ public class PetDao {
             cv.put(PetEntry.COL_FOTO_PATH, fotoPath);
         } else if (permitirLimparOpcionais) {
             cv.putNull(PetEntry.COL_FOTO_PATH);
+        }
+        if (pesoKg != null && pesoKg > 0) {
+            cv.put(PetEntry.COL_PESO_KG, pesoKg);
+        } else if (permitirLimparOpcionais) {
+            cv.putNull(PetEntry.COL_PESO_KG);
         }
         db.update(PetEntry.TABLE_NAME, cv, PetEntry.COL_ID + " = ?",
                 new String[]{String.valueOf(petId)});
@@ -133,6 +157,7 @@ public class PetDao {
             int idxEspecie = c.getColumnIndexOrThrow(PetEntry.COL_ESPECIE_RACA);
             int idxChip = c.getColumnIndexOrThrow(PetEntry.COL_CODIGO_CHIP);
             int idxFoto = c.getColumnIndex(PetEntry.COL_FOTO_PATH);
+            int idxPeso = c.getColumnIndex(PetEntry.COL_PESO_KG);
 
             while (c.moveToNext()) {
                 Pet pet = new Pet();
@@ -142,6 +167,9 @@ public class PetDao {
                 pet.setCodigoChip(c.getString(idxChip));
                 if (idxFoto != -1) {
                     pet.setFotoPath(c.getString(idxFoto));
+                }
+                if (idxPeso != -1 && !c.isNull(idxPeso)) {
+                    pet.setPesoKg(c.getDouble(idxPeso));
                 }
                 lista.add(pet);
             }
