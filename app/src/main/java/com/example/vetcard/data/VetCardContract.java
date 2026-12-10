@@ -3,7 +3,7 @@ package com.example.vetcard.data;
 public final class VetCardContract {
 
     public static final String DATABASE_NAME = "vetcard.db";
-    public static final int DATABASE_VERSION = 2;
+    public static final int DATABASE_VERSION = 3;
 
     private VetCardContract() {
     }
@@ -21,7 +21,7 @@ public final class VetCardContract {
                         COL_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
                         COL_NOME + " TEXT NOT NULL, " +
                         COL_ESPECIE_RACA + " TEXT NOT NULL, " +
-                        COL_CODIGO_CHIP + " TEXT UNIQUE, " +
+                        COL_CODIGO_CHIP + " TEXT, " +
                         COL_FOTO_PATH + " TEXT" +
                         ");";
 

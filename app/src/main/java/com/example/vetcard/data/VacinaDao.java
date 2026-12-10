@@ -12,7 +12,9 @@ import com.example.vetcard.model.VacinaResumo;
 import com.example.vetcard.util.DateSemaforoUtils;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class VacinaDao {
 
@@ -138,6 +140,41 @@ public class VacinaDao {
             }
         }
         return contadores;
+    }
+
+    public Map<Long, Boolean> listarAptidaoCrechePorPet() {
+        Map<Long, List<VacinaResumo>> dosesPorPet = new HashMap<>();
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        String sql = "SELECT " + VacinaEntry.COL_PET_ID + ", " +
+                VacinaEntry.COL_NOME_VACINA + ", " +
+                VacinaEntry.COL_DATA_REFORCO +
+                " FROM " + VacinaEntry.TABLE_NAME;
+
+        try (Cursor c = db.rawQuery(sql, null)) {
+            int idxPetId = c.getColumnIndexOrThrow(VacinaEntry.COL_PET_ID);
+            int idxNome = c.getColumnIndexOrThrow(VacinaEntry.COL_NOME_VACINA);
+            int idxReforco = c.getColumnIndexOrThrow(VacinaEntry.COL_DATA_REFORCO);
+            while (c.moveToNext()) {
+                long petId = c.getLong(idxPetId);
+                VacinaResumo resumo = new VacinaResumo();
+                resumo.setPetId(petId);
+                resumo.setNomeVacina(c.getString(idxNome));
+                resumo.setDataReforcoIso(c.getString(idxReforco));
+
+                List<VacinaResumo> lista = dosesPorPet.get(petId);
+                if (lista == null) {
+                    lista = new ArrayList<>();
+                    dosesPorPet.put(petId, lista);
+                }
+                lista.add(resumo);
+            }
+        }
+
+        Map<Long, Boolean> aptidao = new HashMap<>();
+        for (Map.Entry<Long, List<VacinaResumo>> entry : dosesPorPet.entrySet()) {
+            aptidao.put(entry.getKey(), DateSemaforoUtils.isAptoCrecheHotel(entry.getValue()));
+        }
+        return aptidao;
     }
 
     private ContentValues paraContentValues(Vacina v) {

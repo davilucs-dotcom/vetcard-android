@@ -36,4 +36,17 @@
     <string name="btn_editar">Editar</string>
     <string name="btn_passaporte">Passaporte</string>
     <string name="btn_excluir">Excluir</string>
+    <string name="btn_renovar_hoje">Renovar hoje</string>
+    <string name="desc_mais_acoes">Mais ações</string>
+    <string name="selo_creche_apto">Creche/Hotel: Apto</string>
+    <string name="selo_creche_pendente">Creche/Hotel: Pendente</string>
+
+    <string name="intervalo_30_dias">30 dias</string>
+    <string name="intervalo_90_dias">90 dias</string>
+    <string name="intervalo_6_meses">6 meses</string>
+    <string name="intervalo_1_ano">1 ano</string>
+
+    <string name="foto_preview_titulo">Pré-visualização da foto</string>
+    <string name="foto_preview_usar">Usar foto</string>
+    <string name="foto_preview_girar">Girar 90°</string>
 </resources>

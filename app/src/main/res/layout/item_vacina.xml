@@ -100,19 +100,30 @@
                 android:textColor="@color/vet_text_secondary"
                 android:textSize="12sp" />
 
+        <TextView
+                android:id="@+id/tvItemSeloCreche"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_badge_status"
+                android:paddingHorizontal="9dp"
+                android:paddingVertical="3dp"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
         <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:gravity="end"
+                android:layout_marginTop="8dp"
+                android:gravity="end|center_vertical"
                 android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnItemEditar"
+                    android:id="@+id/btnItemRenovar"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
-                    android:text="@string/btn_editar"
+                    android:text="@string/btn_renovar_hoje"
                     android:textColor="@color/vet_primary" />
 
             <com.google.android.material.button.MaterialButton
@@ -123,13 +134,13 @@
                     android:text="@string/btn_passaporte"
                     android:textColor="@color/vet_accent" />
 
-            <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnItemExcluir"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
+            <ImageButton
+                    android:id="@+id/btnItemMais"
+                    android:layout_width="48dp"
                     android:layout_height="48dp"
-                    android:text="@string/btn_excluir"
-                    android:textColor="@color/status_danger" />
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/desc_mais_acoes"
+                    android:src="@drawable/ic_more_vert" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

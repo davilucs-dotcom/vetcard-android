@@ -170,9 +170,9 @@
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
+                android:layout_marginBottom="8dp"
                 android:hint="Próximo reforço"
-                app:helperText="Preenchido automaticamente para +1 ano (editável)">
+                app:helperText="Preenchido automaticamente (editável ou por atalho)">
 
             <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etDataReforco"
@@ -182,6 +182,51 @@
                     android:clickable="true"
                     android:inputType="none" />
         </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Atalhos de intervalo de reforço -->
+        <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:scrollbars="none">
+
+            <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroupIntervalo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:selectionRequired="false"
+                    app:singleLine="true"
+                    app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                        android:id="@+id/chip30Dias"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/intervalo_30_dias" />
+
+                <com.google.android.material.chip.Chip
+                        android:id="@+id/chip90Dias"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/intervalo_90_dias" />
+
+                <com.google.android.material.chip.Chip
+                        android:id="@+id/chip6Meses"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/intervalo_6_meses" />
+
+                <com.google.android.material.chip.Chip
+                        android:id="@+id/chip1Ano"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/intervalo_1_ano" />
+            </com.google.android.material.chip.ChipGroup>
+        </HorizontalScrollView>
 
         <!-- Lote / Clínica / Veterinário -->
         <com.google.android.material.textfield.TextInputLayout

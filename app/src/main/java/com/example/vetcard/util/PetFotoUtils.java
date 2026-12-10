@@ -6,17 +6,26 @@ import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
 import android.media.ExifInterface;
 import android.net.Uri;
+import android.util.LruCache;
 import android.widget.ImageView;
 
 import com.example.vetcard.R;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 
 public final class PetFotoUtils {
 
     private static final int TAMANHO_FINAL = 256;
+    private static final int CACHE_BYTES = 4 * 1024 * 1024;
+    private static final LruCache<String, Bitmap> FOTO_CACHE = new LruCache<String, Bitmap>(CACHE_BYTES) {
+        @Override
+        protected int sizeOf(String key, Bitmap value) {
+            return value.getByteCount();
+        }
+    };
 
     private PetFotoUtils() {
     }
@@ -49,10 +58,7 @@ public final class PetFotoUtils {
 
             int rotacao = obterRotacaoExif(context, uri);
             if (rotacao != 0) {
-                Matrix matrix = new Matrix();
-                matrix.postRotate(rotacao);
-                Bitmap rotacionado = Bitmap.createBitmap(
-                        decoded, 0, 0, decoded.getWidth(), decoded.getHeight(), matrix, true);
+                Bitmap rotacionado = rotacionarBitmap(decoded, rotacao);
                 if (rotacionado != decoded) {
                     decoded.recycle();
                 }
@@ -72,21 +78,73 @@ public final class PetFotoUtils {
                 quadrado.recycle();
             }
 
-            File pasta = new File(context.getFilesDir(), "pets");
-            if (!pasta.exists() && !pasta.mkdirs()) {
-                finalBmp.recycle();
-                return null;
-            }
-
-            File destino = new File(pasta, "pet_" + System.currentTimeMillis() + ".jpg");
-            try (FileOutputStream fos = new FileOutputStream(destino)) {
-                finalBmp.compress(Bitmap.CompressFormat.JPEG, 85, fos);
-            }
+            String caminho = gravarJpegEmPets(context, finalBmp);
             finalBmp.recycle();
-            return destino.getAbsolutePath();
+            return caminho;
         } catch (Exception e) {
             return null;
         }
+    }
+
+    public static String rotacionarFoto90Graus(Context context, String fotoPath) {
+        if (context == null || fotoPath == null || fotoPath.trim().isEmpty()) {
+            return null;
+        }
+        File origem = new File(fotoPath);
+        if (!origem.exists()) {
+            return null;
+        }
+        Bitmap original = BitmapFactory.decodeFile(origem.getAbsolutePath());
+        if (original == null) {
+            return null;
+        }
+        Bitmap rotacionado = null;
+        try {
+            rotacionado = rotacionarBitmap(original, 90);
+            return gravarJpegEmPets(context, rotacionado);
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (rotacionado != null && rotacionado != original) {
+                rotacionado.recycle();
+            }
+            original.recycle();
+        }
+    }
+
+    public static void excluirFotoSeExistir(Context context, String fotoPath) {
+        if (context == null || fotoPath == null || fotoPath.trim().isEmpty()) {
+            return;
+        }
+        FOTO_CACHE.remove(fotoPath);
+        try {
+            File pastaPets = new File(context.getFilesDir(), "pets").getCanonicalFile();
+            File arquivo = new File(fotoPath).getCanonicalFile();
+            String prefixo = pastaPets.getPath() + File.separator;
+            if (arquivo.getPath().startsWith(prefixo) && arquivo.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                arquivo.delete();
+            }
+        } catch (IOException ignored) {
+        }
+    }
+
+    private static Bitmap rotacionarBitmap(Bitmap source, int graus) {
+        Matrix matrix = new Matrix();
+        matrix.postRotate(graus);
+        return Bitmap.createBitmap(source, 0, 0, source.getWidth(), source.getHeight(), matrix, true);
+    }
+
+    private static String gravarJpegEmPets(Context context, Bitmap bitmap) throws IOException {
+        File pasta = new File(context.getFilesDir(), "pets");
+        if (!pasta.exists() && !pasta.mkdirs()) {
+            return null;
+        }
+        File destino = new File(pasta, "pet_" + System.currentTimeMillis() + ".jpg");
+        try (FileOutputStream fos = new FileOutputStream(destino)) {
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 85, fos);
+        }
+        return destino.getAbsolutePath();
     }
 
     private static int obterRotacaoExif(Context context, Uri uri) {
@@ -105,10 +163,16 @@ public final class PetFotoUtils {
 
     public static void carregarFoto(ImageView imageView, String fotoPath) {
         if (fotoPath != null && !fotoPath.trim().isEmpty()) {
+            Bitmap cached = FOTO_CACHE.get(fotoPath);
+            if (cached != null && !cached.isRecycled()) {
+                imageView.setImageBitmap(cached);
+                return;
+            }
             File arquivo = new File(fotoPath);
             if (arquivo.exists()) {
                 Bitmap bmp = BitmapFactory.decodeFile(arquivo.getAbsolutePath());
                 if (bmp != null) {
+                    FOTO_CACHE.put(fotoPath, bmp);
                     imageView.setImageBitmap(bmp);
                     return;
                 }

@@ -7,12 +7,19 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.CalendarContract;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.vetcard.R;
@@ -24,10 +31,14 @@ import com.example.vetcard.model.VacinaResumo;
 import com.example.vetcard.util.DateSemaforoUtils;
 import com.example.vetcard.util.PetFotoUtils;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.imageview.ShapeableImageView;
+import com.google.android.material.shape.ShapeAppearanceModel;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -45,11 +56,18 @@ public class CadastroVacinaActivity extends AppCompatActivity {
             "Giárdia",
             "Leishmaniose",
             "Quádrupla Felina (V4)",
-            "Quíntupla Felina (V5)"
+            "Quíntupla Felina (V5)",
+            "Vermífugo",
+            "Antipulgas / Carrapaticida"
     };
 
     private TextView tvTituloCadastro;
     private ShapeableImageView ivFotoPet;
+    private TextInputLayout tilNomePet;
+    private TextInputLayout tilEspecieRaca;
+    private TextInputLayout tilNomeVacina;
+    private TextInputLayout tilDataAplicacao;
+    private TextInputLayout tilDataReforco;
     private MaterialAutoCompleteTextView actvNomePet;
     private TextInputEditText etEspecieRaca;
     private TextInputEditText etCodigoChip;
@@ -57,6 +75,7 @@ public class CadastroVacinaActivity extends AppCompatActivity {
     private TextInputEditText etDataAplicacao;
     private TextInputEditText etDataReforco;
     private TextInputEditText etLoteClinica;
+    private ChipGroup chipGroupIntervalo;
     private MaterialButton btnSalvar;
     private MaterialButton btnLimpar;
     private MaterialButton btnAgendarCalendario;
@@ -68,9 +87,14 @@ public class CadastroVacinaActivity extends AppCompatActivity {
     private ActivityResultLauncher<String[]> seletorFotoLauncher;
 
     private long vacinaIdEdicao = -1L;
+    private long petIdEdicao = -1L;
     private String dataAplicacaoIso = "";
     private String dataReforcoIso = "";
     private String fotoPathAtual = "";
+    private String fotoPathOriginalBanco = "";
+    private final List<String> fotosTemporariasCriadas = new ArrayList<>();
+    private boolean salvoComSucesso = false;
+    private boolean atualizandoChipInternamente = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -91,9 +115,15 @@ public class CadastroVacinaActivity extends AppCompatActivity {
                     executor.execute(() -> {
                         String caminho = PetFotoUtils.salvarFotoRecortada(this, uri);
                         mainHandler.post(() -> {
+                            if (isFinishing() || isDestroyed()) {
+                                if (caminho != null) {
+                                    PetFotoUtils.excluirFotoSeExistir(this, caminho);
+                                }
+                                return;
+                            }
                             if (caminho != null) {
-                                fotoPathAtual = caminho;
-                                PetFotoUtils.carregarFoto(ivFotoPet, fotoPathAtual);
+                                fotosTemporariasCriadas.add(caminho);
+                                abrirDialogPreviewFoto(caminho);
                             } else {
                                 Toast.makeText(this, "Não foi possível carregar a imagem.", Toast.LENGTH_SHORT).show();
                             }
@@ -105,6 +135,8 @@ public class CadastroVacinaActivity extends AppCompatActivity {
         inicializarViews();
         configurarSugestoes();
         configurarSeletoresDeData();
+        configurarChipsIntervalo();
+        configurarLimpezaErros();
 
         vacinaIdEdicao = getIntent().getLongExtra(EXTRA_VACINA_ID, -1L);
         if (vacinaIdEdicao > 0) {
@@ -123,6 +155,11 @@ public class CadastroVacinaActivity extends AppCompatActivity {
     private void inicializarViews() {
         tvTituloCadastro = findViewById(R.id.tvTituloCadastro);
         ivFotoPet = findViewById(R.id.ivFotoPet);
+        tilNomePet = findViewById(R.id.tilNomePet);
+        tilEspecieRaca = findViewById(R.id.tilEspecieRaca);
+        tilNomeVacina = findViewById(R.id.tilNomeVacina);
+        tilDataAplicacao = findViewById(R.id.tilDataAplicacao);
+        tilDataReforco = findViewById(R.id.tilDataReforco);
         actvNomePet = findViewById(R.id.actvNomePet);
         etEspecieRaca = findViewById(R.id.etEspecieRaca);
         etCodigoChip = findViewById(R.id.etCodigoChip);
@@ -130,9 +167,33 @@ public class CadastroVacinaActivity extends AppCompatActivity {
         etDataAplicacao = findViewById(R.id.etDataAplicacao);
         etDataReforco = findViewById(R.id.etDataReforco);
         etLoteClinica = findViewById(R.id.etLoteClinica);
+        chipGroupIntervalo = findViewById(R.id.chipGroupIntervalo);
         btnSalvar = findViewById(R.id.btnSalvar);
         btnLimpar = findViewById(R.id.btnLimpar);
         btnAgendarCalendario = findViewById(R.id.btnAgendarCalendario);
+    }
+
+    private void configurarLimpezaErros() {
+        adicionarLimpezaErro(actvNomePet, tilNomePet);
+        adicionarLimpezaErro(etEspecieRaca, tilEspecieRaca);
+        adicionarLimpezaErro(actvNomeVacina, tilNomeVacina);
+    }
+
+    private void adicionarLimpezaErro(TextView campo, TextInputLayout layout) {
+        campo.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                layout.setError(null);
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
     }
 
     private void configurarSugestoes() {
@@ -144,6 +205,7 @@ public class CadastroVacinaActivity extends AppCompatActivity {
         executor.execute(() -> {
             List<Pet> pets = petDao.listarTodos();
             mainHandler.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 ArrayAdapter<Pet> petAdapter = new ArrayAdapter<>(
                         this, android.R.layout.simple_dropdown_item_1line, pets
                 );
@@ -154,7 +216,11 @@ public class CadastroVacinaActivity extends AppCompatActivity {
                     etEspecieRaca.setText(selecionado.getEspecieRaca());
                     etCodigoChip.setText(selecionado.getCodigoChip() != null ? selecionado.getCodigoChip() : "");
                     fotoPathAtual = selecionado.getFotoPath() != null ? selecionado.getFotoPath() : "";
+                    if (vacinaIdEdicao <= 0) {
+                        fotoPathOriginalBanco = fotoPathAtual;
+                    }
                     PetFotoUtils.carregarFoto(ivFotoPet, fotoPathAtual);
+                    limparErros();
                 });
             });
         });
@@ -165,8 +231,39 @@ public class CadastroVacinaActivity extends AppCompatActivity {
         etDataReforco.setOnClickListener(v -> abrirDatePicker(false));
     }
 
+    private void configurarChipsIntervalo() {
+        chipGroupIntervalo.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (atualizandoChipInternamente || checkedIds.isEmpty()) {
+                return;
+            }
+            if (dataAplicacaoIso.isEmpty()) {
+                dataAplicacaoIso = DateSemaforoUtils.hojeIso();
+                etDataAplicacao.setText(DateSemaforoUtils.isoParaBr(dataAplicacaoIso));
+                tilDataAplicacao.setError(null);
+            }
+            aplicarIntervaloSelecionado(checkedIds.get(0));
+            tilDataReforco.setError(null);
+        });
+    }
+
+    private void aplicarIntervaloSelecionado(int chipId) {
+        if (dataAplicacaoIso.isEmpty()) {
+            return;
+        }
+        if (chipId == R.id.chip30Dias) {
+            dataReforcoIso = DateSemaforoUtils.adicionarDiasIso(dataAplicacaoIso, 30);
+        } else if (chipId == R.id.chip90Dias) {
+            dataReforcoIso = DateSemaforoUtils.adicionarDiasIso(dataAplicacaoIso, 90);
+        } else if (chipId == R.id.chip6Meses) {
+            dataReforcoIso = DateSemaforoUtils.adicionarMesesIso(dataAplicacaoIso, 6);
+        } else {
+            dataReforcoIso = DateSemaforoUtils.adicionarUmAnoIso(dataAplicacaoIso);
+        }
+        etDataReforco.setText(DateSemaforoUtils.isoParaBr(dataReforcoIso));
+    }
+
     private void abrirDatePicker(boolean isAplicacao) {
-        Calendar cal = Calendar.getInstance();
+        Calendar cal = calendarParaIso(isAplicacao ? dataAplicacaoIso : dataReforcoIso);
         DatePickerDialog dialog = new DatePickerDialog(
                 this,
                 (view, year, month, dayOfMonth) -> {
@@ -174,13 +271,26 @@ public class CadastroVacinaActivity extends AppCompatActivity {
                     if (isAplicacao) {
                         dataAplicacaoIso = iso;
                         etDataAplicacao.setText(DateSemaforoUtils.isoParaBr(iso));
-                        if (dataReforcoIso.isEmpty() || vacinaIdEdicao <= 0) {
+                        tilDataAplicacao.setError(null);
+                        int chipMarcado = chipGroupIntervalo.getCheckedChipId();
+                        if (chipMarcado != -1) {
+                            aplicarIntervaloSelecionado(chipMarcado);
+                            tilDataReforco.setError(null);
+                        } else if (dataReforcoIso.isEmpty() || vacinaIdEdicao <= 0) {
+                            atualizandoChipInternamente = true;
+                            chipGroupIntervalo.check(R.id.chip1Ano);
+                            atualizandoChipInternamente = false;
                             dataReforcoIso = DateSemaforoUtils.adicionarUmAnoIso(iso);
                             etDataReforco.setText(DateSemaforoUtils.isoParaBr(dataReforcoIso));
+                            tilDataReforco.setError(null);
                         }
                     } else {
                         dataReforcoIso = iso;
                         etDataReforco.setText(DateSemaforoUtils.isoParaBr(iso));
+                        tilDataReforco.setError(null);
+                        atualizandoChipInternamente = true;
+                        chipGroupIntervalo.clearCheck();
+                        atualizandoChipInternamente = false;
                     }
                 },
                 cal.get(Calendar.YEAR),
@@ -190,15 +300,94 @@ public class CadastroVacinaActivity extends AppCompatActivity {
         dialog.show();
     }
 
+    private Calendar calendarParaIso(String dataIso) {
+        Calendar cal = Calendar.getInstance();
+        if (dataIso != null && dataIso.matches("\\d{4}-\\d{2}-\\d{2}")) {
+            String[] partes = dataIso.split("-");
+            try {
+                int ano = Integer.parseInt(partes[0]);
+                int mes = Integer.parseInt(partes[1]) - 1;
+                int dia = Integer.parseInt(partes[2]);
+                cal.set(ano, mes, dia);
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return cal;
+    }
+
+    private void abrirDialogPreviewFoto(String caminhoInicial) {
+        final String[] caminhoEmPreview = {caminhoInicial};
+
+        ShapeableImageView ivPreview = new ShapeableImageView(this);
+        int sizePx = Math.round(180 * getResources().getDisplayMetrics().density);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(sizePx, sizePx, Gravity.CENTER);
+        int marginPx = Math.round(20 * getResources().getDisplayMetrics().density);
+        lp.setMargins(marginPx, marginPx, marginPx, marginPx);
+        ivPreview.setLayoutParams(lp);
+        ivPreview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        ivPreview.setShapeAppearanceModel(
+                ShapeAppearanceModel.builder(this, R.style.CircleImageView, 0).build()
+        );
+        PetFotoUtils.carregarFoto(ivPreview, caminhoEmPreview[0]);
+
+        FrameLayout container = new FrameLayout(this);
+        container.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        container.addView(ivPreview);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.foto_preview_titulo)
+                .setView(container)
+                .setPositiveButton(R.string.foto_preview_usar, (d, w) -> {
+                    fotoPathAtual = caminhoEmPreview[0];
+                    PetFotoUtils.carregarFoto(ivFotoPet, fotoPathAtual);
+                })
+                .setNeutralButton(R.string.foto_preview_girar, null)
+                .setNegativeButton(android.R.string.cancel, (d, w) ->
+                        PetFotoUtils.excluirFotoSeExistir(this, caminhoEmPreview[0]))
+                .setCancelable(false)
+                .create();
+
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            v.setEnabled(false);
+            String origem = caminhoEmPreview[0];
+            executor.execute(() -> {
+                String rotacionada = PetFotoUtils.rotacionarFoto90Graus(this, origem);
+                mainHandler.post(() -> {
+                    v.setEnabled(true);
+                    if (isFinishing() || isDestroyed() || !dialog.isShowing()) {
+                        if (rotacionada != null) {
+                            PetFotoUtils.excluirFotoSeExistir(this, rotacionada);
+                        }
+                        return;
+                    }
+                    if (rotacionada != null) {
+                        fotosTemporariasCriadas.add(rotacionada);
+                        PetFotoUtils.excluirFotoSeExistir(this, origem);
+                        caminhoEmPreview[0] = rotacionada;
+                        PetFotoUtils.carregarFoto(ivPreview, rotacionada);
+                    } else {
+                        Toast.makeText(this, "Não foi possível girar a foto.", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            });
+        });
+    }
+
     private void carregarParaEdicao(long vacinaId) {
         executor.execute(() -> {
             VacinaResumo resumo = vacinaDao.buscarPorId(vacinaId);
             mainHandler.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 if (resumo == null) {
                     Toast.makeText(this, "Registro não encontrado.", Toast.LENGTH_SHORT).show();
                     finish();
                     return;
                 }
+                petIdEdicao = resumo.getPetId();
                 actvNomePet.setText(resumo.getNomePet(), false);
                 etEspecieRaca.setText(resumo.getEspecieRaca());
                 if (resumo.getCodigoChip() != null) {
@@ -213,12 +402,15 @@ public class CadastroVacinaActivity extends AppCompatActivity {
                     etLoteClinica.setText(resumo.getLoteClinica());
                 }
                 fotoPathAtual = resumo.getFotoPath() != null ? resumo.getFotoPath() : "";
+                fotoPathOriginalBanco = fotoPathAtual;
                 PetFotoUtils.carregarFoto(ivFotoPet, fotoPathAtual);
             });
         });
     }
 
     private void salvarRegistro() {
+        limparErros();
+
         String nomePet = textoDe(actvNomePet);
         String especieRaca = textoDe(etEspecieRaca);
         String codigoChip = textoDe(etCodigoChip);
@@ -226,32 +418,43 @@ public class CadastroVacinaActivity extends AppCompatActivity {
         String loteClinica = textoDe(etLoteClinica);
 
         if (nomePet.isEmpty()) {
-            actvNomePet.setError("Informe o nome do pet");
+            tilNomePet.setError("Informe o nome do pet");
             actvNomePet.requestFocus();
             return;
         }
         if (especieRaca.isEmpty()) {
-            etEspecieRaca.setError("Informe a espécie e raça");
+            tilEspecieRaca.setError("Informe a espécie e raça");
             etEspecieRaca.requestFocus();
             return;
         }
         if (nomeVacina.isEmpty()) {
-            actvNomeVacina.setError("Informe a vacina");
+            tilNomeVacina.setError("Informe a vacina ou procedimento");
             actvNomeVacina.requestFocus();
             return;
         }
-        if (dataAplicacaoIso.isEmpty() || dataReforcoIso.isEmpty()) {
-            Toast.makeText(this, "Selecione as datas de aplicação e reforço.", Toast.LENGTH_SHORT).show();
+        if (dataAplicacaoIso.isEmpty()) {
+            tilDataAplicacao.setError("Selecione a data da aplicação");
+            return;
+        }
+        if (dataReforcoIso.isEmpty()) {
+            tilDataReforco.setError("Selecione a data do próximo reforço");
             return;
         }
         if (!DateSemaforoUtils.isReforcoValido(dataAplicacaoIso, dataReforcoIso)) {
-            Toast.makeText(this, "A data de reforço não pode ser anterior à aplicação.", Toast.LENGTH_LONG).show();
+            tilDataReforco.setError("O reforço não pode ser anterior à aplicação");
             return;
         }
 
         btnSalvar.setEnabled(false);
         executor.execute(() -> {
-            long petId = petDao.buscarOuCriar(nomePet, especieRaca, codigoChip, fotoPathAtual);
+            long petId;
+            if (vacinaIdEdicao > 0 && petIdEdicao > 0) {
+                petId = petIdEdicao;
+                petDao.atualizarPet(petId, nomePet, especieRaca, codigoChip, fotoPathAtual);
+            } else {
+                petId = petDao.buscarOuCriar(nomePet, especieRaca, codigoChip, fotoPathAtual);
+            }
+
             Vacina vacina = new Vacina();
             vacina.setPetId(petId);
             vacina.setNomeVacina(nomeVacina);
@@ -266,7 +469,11 @@ public class CadastroVacinaActivity extends AppCompatActivity {
                 vacinaDao.inserir(vacina);
             }
 
+            salvoComSucesso = true;
+            limparFotosNaoUtilizadasAposSalvar();
+
             mainHandler.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 Toast.makeText(
                         this,
                         vacinaIdEdicao > 0 ? "Vacina atualizada!" : "Vacina registrada!",
@@ -277,7 +484,29 @@ public class CadastroVacinaActivity extends AppCompatActivity {
         });
     }
 
+    private void limparFotosNaoUtilizadasAposSalvar() {
+        for (String temp : fotosTemporariasCriadas) {
+            if (!temp.equals(fotoPathAtual)) {
+                PetFotoUtils.excluirFotoSeExistir(this, temp);
+            }
+        }
+        if (!fotoPathOriginalBanco.isEmpty()
+                && !fotoPathOriginalBanco.equals(fotoPathAtual)
+                && petDao.contarReferenciasFoto(fotoPathOriginalBanco) == 0) {
+            PetFotoUtils.excluirFotoSeExistir(this, fotoPathOriginalBanco);
+        }
+    }
+
+    private void limparErros() {
+        tilNomePet.setError(null);
+        tilEspecieRaca.setError(null);
+        tilNomeVacina.setError(null);
+        tilDataAplicacao.setError(null);
+        tilDataReforco.setError(null);
+    }
+
     private void limparFormulario() {
+        limparErros();
         actvNomePet.setText("");
         etEspecieRaca.setText("");
         etCodigoChip.setText("");
@@ -288,6 +517,13 @@ public class CadastroVacinaActivity extends AppCompatActivity {
         dataAplicacaoIso = "";
         dataReforcoIso = "";
         fotoPathAtual = "";
+        if (vacinaIdEdicao <= 0) {
+            fotoPathOriginalBanco = "";
+            petIdEdicao = -1L;
+        }
+        atualizandoChipInternamente = true;
+        chipGroupIntervalo.clearCheck();
+        atualizandoChipInternamente = false;
         PetFotoUtils.carregarFoto(ivFotoPet, null);
         actvNomePet.requestFocus();
     }
@@ -321,6 +557,11 @@ public class CadastroVacinaActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (!salvoComSucesso && isFinishing()) {
+            for (String temp : fotosTemporariasCriadas) {
+                PetFotoUtils.excluirFotoSeExistir(this, temp);
+            }
+        }
         super.onDestroy();
         if (executor != null) {
             executor.shutdownNow();

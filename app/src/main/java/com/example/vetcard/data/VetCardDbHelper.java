@@ -44,5 +44,68 @@ public class VetCardDbHelper extends SQLiteOpenHelper {
             db.execSQL("ALTER TABLE " + VetCardContract.PetEntry.TABLE_NAME
                     + " ADD COLUMN " + VetCardContract.PetEntry.COL_FOTO_PATH + " TEXT;");
         }
+        if (oldVersion < 3) {
+            migrarParaV3RemoverUniqueChip(db);
+        }
+    }
+
+    /**
+     * Recria as tabelas pets e vacinas para remover a restrição UNIQUE de codigo_chip
+     * sem disparar ON DELETE CASCADE enquanto foreign_keys está habilitado na transação.
+     */
+    private void migrarParaV3RemoverUniqueChip(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE vacinas_backup AS SELECT " +
+                VetCardContract.VacinaEntry.COL_ID + ", " +
+                VetCardContract.VacinaEntry.COL_PET_ID + ", " +
+                VetCardContract.VacinaEntry.COL_NOME_VACINA + ", " +
+                VetCardContract.VacinaEntry.COL_DATA_APLICACAO + ", " +
+                VetCardContract.VacinaEntry.COL_DATA_REFORCO + ", " +
+                VetCardContract.VacinaEntry.COL_LOTE_CLINICA +
+                " FROM " + VetCardContract.VacinaEntry.TABLE_NAME + ";");
+        db.execSQL("DROP TABLE " + VetCardContract.VacinaEntry.TABLE_NAME + ";");
+
+        db.execSQL("CREATE TABLE pets_new (" +
+                VetCardContract.PetEntry.COL_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                VetCardContract.PetEntry.COL_NOME + " TEXT NOT NULL, " +
+                VetCardContract.PetEntry.COL_ESPECIE_RACA + " TEXT NOT NULL, " +
+                VetCardContract.PetEntry.COL_CODIGO_CHIP + " TEXT, " +
+                VetCardContract.PetEntry.COL_FOTO_PATH + " TEXT" +
+                ");");
+        db.execSQL("INSERT INTO pets_new (" +
+                VetCardContract.PetEntry.COL_ID + ", " +
+                VetCardContract.PetEntry.COL_NOME + ", " +
+                VetCardContract.PetEntry.COL_ESPECIE_RACA + ", " +
+                VetCardContract.PetEntry.COL_CODIGO_CHIP + ", " +
+                VetCardContract.PetEntry.COL_FOTO_PATH +
+                ") SELECT " +
+                VetCardContract.PetEntry.COL_ID + ", " +
+                VetCardContract.PetEntry.COL_NOME + ", " +
+                VetCardContract.PetEntry.COL_ESPECIE_RACA + ", " +
+                VetCardContract.PetEntry.COL_CODIGO_CHIP + ", " +
+                VetCardContract.PetEntry.COL_FOTO_PATH +
+                " FROM " + VetCardContract.PetEntry.TABLE_NAME + ";");
+        db.execSQL("DROP TABLE " + VetCardContract.PetEntry.TABLE_NAME + ";");
+        db.execSQL("ALTER TABLE pets_new RENAME TO " + VetCardContract.PetEntry.TABLE_NAME + ";");
+        db.execSQL(VetCardContract.PetEntry.SQL_INDEX_NOME);
+
+        db.execSQL(VetCardContract.VacinaEntry.SQL_CREATE);
+        db.execSQL("INSERT INTO " + VetCardContract.VacinaEntry.TABLE_NAME + " (" +
+                VetCardContract.VacinaEntry.COL_ID + ", " +
+                VetCardContract.VacinaEntry.COL_PET_ID + ", " +
+                VetCardContract.VacinaEntry.COL_NOME_VACINA + ", " +
+                VetCardContract.VacinaEntry.COL_DATA_APLICACAO + ", " +
+                VetCardContract.VacinaEntry.COL_DATA_REFORCO + ", " +
+                VetCardContract.VacinaEntry.COL_LOTE_CLINICA +
+                ") SELECT " +
+                VetCardContract.VacinaEntry.COL_ID + ", " +
+                VetCardContract.VacinaEntry.COL_PET_ID + ", " +
+                VetCardContract.VacinaEntry.COL_NOME_VACINA + ", " +
+                VetCardContract.VacinaEntry.COL_DATA_APLICACAO + ", " +
+                VetCardContract.VacinaEntry.COL_DATA_REFORCO + ", " +
+                VetCardContract.VacinaEntry.COL_LOTE_CLINICA +
+                " FROM vacinas_backup;");
+        db.execSQL("DROP TABLE vacinas_backup;");
+        db.execSQL(VetCardContract.VacinaEntry.SQL_INDEX_PET);
+        db.execSQL(VetCardContract.VacinaEntry.SQL_INDEX_REFORCO);
     }
 }

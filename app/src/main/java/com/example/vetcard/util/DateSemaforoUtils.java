@@ -74,11 +74,23 @@ public final class DateSemaforoUtils {
     }
 
     public static String adicionarUmAnoIso(String dataIso) {
+        return adicionarPeriodoIso(dataIso, Calendar.YEAR, 1);
+    }
+
+    public static String adicionarDiasIso(String dataIso, int dias) {
+        return adicionarPeriodoIso(dataIso, Calendar.DAY_OF_MONTH, dias);
+    }
+
+    public static String adicionarMesesIso(String dataIso, int meses) {
+        return adicionarPeriodoIso(dataIso, Calendar.MONTH, meses);
+    }
+
+    private static String adicionarPeriodoIso(String dataIso, int campoCalendar, int quantidade) {
         Calendar cal = parseIsoCalendar(dataIso);
         if (cal == null) {
             return dataIso;
         }
-        cal.add(Calendar.YEAR, 1);
+        cal.add(campoCalendar, quantidade);
         return new SimpleDateFormat(FORMATO_ISO, Locale.US).format(cal.getTime());
     }
 

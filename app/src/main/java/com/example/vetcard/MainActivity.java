@@ -82,6 +82,7 @@ public class MainActivity extends AppCompatActivity {
             VacinaResumo proximo = vacinaDao.buscarProximoReforco();
 
             mainHandler.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 tvCountEmDia.setText(String.valueOf(contadores[DateSemaforoUtils.STATUS_EM_DIA]));
                 tvCountProximo.setText(String.valueOf(contadores[DateSemaforoUtils.STATUS_PROXIMO]));
                 tvCountAtrasada.setText(String.valueOf(contadores[DateSemaforoUtils.STATUS_ATRASADA]));

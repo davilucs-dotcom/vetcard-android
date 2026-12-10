@@ -18,6 +18,7 @@ import androidx.core.content.FileProvider;
 
 import com.example.vetcard.R;
 import com.example.vetcard.data.VacinaDao;
+import com.example.vetcard.model.Vacina;
 import com.example.vetcard.model.VacinaResumo;
 import com.example.vetcard.util.DateSemaforoUtils;
 import com.example.vetcard.util.PassaportePdfGenerator;
@@ -27,6 +28,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -135,13 +137,44 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
 
         executor.execute(() -> {
             List<VacinaResumo> lista = vacinaDao.listarResumo(termo, filtro);
+            Map<Long, Boolean> aptidaoPorPet = vacinaDao.listarAptidaoCrechePorPet();
             mainHandler.post(() -> {
-                adapter.atualizarLista(lista);
+                if (isFinishing() || isDestroyed()) return;
+                adapter.atualizarLista(lista, aptidaoPorPet);
                 boolean vazia = lista.isEmpty();
                 lvVacinas.setVisibility(vazia ? View.GONE : View.VISIBLE);
                 tvEstadoVazio.setVisibility(vazia ? View.VISIBLE : View.GONE);
             });
         });
+    }
+
+    @Override
+    public void onRenovarHoje(VacinaResumo item) {
+        String hojeIso = DateSemaforoUtils.hojeIso();
+        String reforcoIso = DateSemaforoUtils.adicionarUmAnoIso(hojeIso);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Renovar dose hoje")
+                .setMessage("Registrar nova dose de \"" + item.getNomeVacina() + "\" para "
+                        + item.getNomePet() + " hoje (" + DateSemaforoUtils.isoParaBr(hojeIso)
+                        + ") com próximo reforço em " + DateSemaforoUtils.isoParaBr(reforcoIso) + "?")
+                .setPositiveButton("Renovar", (dialog, which) -> executor.execute(() -> {
+                    Vacina novaDose = new Vacina();
+                    novaDose.setPetId(item.getPetId());
+                    novaDose.setNomeVacina(item.getNomeVacina());
+                    novaDose.setDataAplicacaoIso(hojeIso);
+                    novaDose.setDataReforcoIso(reforcoIso);
+                    novaDose.setLoteClinica(item.getLoteClinica());
+                    vacinaDao.inserir(novaDose);
+
+                    mainHandler.post(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        Toast.makeText(this, "Dose renovada! Histórico preservado.", Toast.LENGTH_SHORT).show();
+                        carregarLista();
+                    });
+                }))
+                .setNegativeButton("Cancelar", null)
+                .show();
     }
 
     @Override
@@ -156,6 +189,7 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
         executor.execute(() -> {
             List<VacinaResumo> dosesPet = vacinaDao.listarPorPet(item.getPetId());
             mainHandler.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 if (dosesPet.isEmpty()) {
                     Toast.makeText(this, "Nenhuma dose encontrada para este pet.", Toast.LENGTH_SHORT).show();
                     return;
@@ -186,6 +220,7 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
                 File pdf = PassaportePdfGenerator.gerarPdfPassaporte(this, dosesPet);
                 Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", pdf);
                 mainHandler.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     Intent intent = new Intent(Intent.ACTION_SEND);
                     intent.setType("application/pdf");
                     intent.putExtra(Intent.EXTRA_STREAM, uri);
@@ -194,9 +229,12 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
                     startActivity(Intent.createChooser(intent, "Compartilhar Passaporte em PDF"));
                 });
             } catch (IOException e) {
-                mainHandler.post(() -> Toast.makeText(
-                        this, "Erro ao gerar PDF: " + e.getMessage(), Toast.LENGTH_SHORT
-                ).show());
+                mainHandler.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(
+                            this, "Erro ao gerar PDF: " + e.getMessage(), Toast.LENGTH_SHORT
+                    ).show();
+                });
             }
         });
     }
@@ -209,6 +247,7 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
                 .setPositiveButton("Excluir", (dialog, which) -> executor.execute(() -> {
                     vacinaDao.excluir(item.getVacinaId());
                     mainHandler.post(() -> {
+                        if (isFinishing() || isDestroyed()) return;
                         Toast.makeText(this, "Registro excluído.", Toast.LENGTH_SHORT).show();
                         carregarLista();
                     });

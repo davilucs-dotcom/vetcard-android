@@ -26,22 +26,10 @@ public class PetDao {
     public long buscarOuCriar(String nome, String especieRaca, String codigoChip, String fotoPath) {
         String nomeLimpo = nome.trim();
         String especieLimpa = especieRaca.trim();
-        String chipLimpo = (codigoChip != null && !codigoChip.trim().isEmpty()) ? codigoChip.trim() : null;
-        String fotoLimpa = (fotoPath != null && !fotoPath.trim().isEmpty()) ? fotoPath.trim() : null;
+        String chipLimpo = normalizarOpcional(codigoChip);
+        String fotoLimpa = normalizarOpcional(fotoPath);
 
         SQLiteDatabase db = dbHelper.getWritableDatabase();
-
-        if (chipLimpo != null) {
-            String sqlChip = "SELECT " + PetEntry.COL_ID + " FROM " + PetEntry.TABLE_NAME +
-                    " WHERE " + PetEntry.COL_CODIGO_CHIP + " = ? LIMIT 1";
-            try (Cursor c = db.rawQuery(sqlChip, new String[]{chipLimpo})) {
-                if (c.moveToFirst()) {
-                    long petId = c.getLong(c.getColumnIndexOrThrow(PetEntry.COL_ID));
-                    atualizarDadosPet(db, petId, nomeLimpo, especieLimpa, chipLimpo, fotoLimpa);
-                    return petId;
-                }
-            }
-        }
 
         String sql = "SELECT " + PetEntry.COL_ID + " FROM " + PetEntry.TABLE_NAME +
                 " WHERE LOWER(" + PetEntry.COL_NOME + ") = LOWER(?) AND LOWER(" +
@@ -50,7 +38,7 @@ public class PetDao {
         try (Cursor c = db.rawQuery(sql, new String[]{nomeLimpo, especieLimpa})) {
             if (c.moveToFirst()) {
                 long petId = c.getLong(c.getColumnIndexOrThrow(PetEntry.COL_ID));
-                atualizarDadosPet(db, petId, nomeLimpo, especieLimpa, chipLimpo, fotoLimpa);
+                atualizarDadosPet(db, petId, nomeLimpo, especieLimpa, chipLimpo, fotoLimpa, false);
                 return petId;
             }
         }
@@ -71,19 +59,60 @@ public class PetDao {
         return db.insertOrThrow(PetEntry.TABLE_NAME, null, cv);
     }
 
+    public void atualizarPet(long petId, String nome, String especieRaca, String codigoChip, String fotoPath) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        atualizarDadosPet(
+                db,
+                petId,
+                nome.trim(),
+                especieRaca.trim(),
+                normalizarOpcional(codigoChip),
+                normalizarOpcional(fotoPath),
+                true
+        );
+    }
+
+    public int contarReferenciasFoto(String fotoPath) {
+        String fotoLimpa = normalizarOpcional(fotoPath);
+        if (fotoLimpa == null) {
+            return 0;
+        }
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        String sql = "SELECT COUNT(*) FROM " + PetEntry.TABLE_NAME +
+                " WHERE " + PetEntry.COL_FOTO_PATH + " = ?";
+        try (Cursor c = db.rawQuery(sql, new String[]{fotoLimpa})) {
+            if (c.moveToFirst()) {
+                return c.getInt(0);
+            }
+        }
+        return 0;
+    }
+
     private void atualizarDadosPet(SQLiteDatabase db, long petId, String nome, String especieRaca,
-                                   String chip, String fotoPath) {
+                                   String chip, String fotoPath, boolean permitirLimparOpcionais) {
         ContentValues cv = new ContentValues();
         cv.put(PetEntry.COL_NOME, nome);
         cv.put(PetEntry.COL_ESPECIE_RACA, especieRaca);
         if (chip != null) {
             cv.put(PetEntry.COL_CODIGO_CHIP, chip);
+        } else if (permitirLimparOpcionais) {
+            cv.putNull(PetEntry.COL_CODIGO_CHIP);
         }
         if (fotoPath != null) {
             cv.put(PetEntry.COL_FOTO_PATH, fotoPath);
+        } else if (permitirLimparOpcionais) {
+            cv.putNull(PetEntry.COL_FOTO_PATH);
         }
         db.update(PetEntry.TABLE_NAME, cv, PetEntry.COL_ID + " = ?",
                 new String[]{String.valueOf(petId)});
+    }
+
+    private String normalizarOpcional(String valor) {
+        if (valor == null) {
+            return null;
+        }
+        String limpo = valor.trim();
+        return limpo.isEmpty() ? null : limpo;
     }
 
     public List<Pet> listarTodos() {
