@@ -652,8 +652,8 @@ public class CadastroVacinaActivity extends AppCompatActivity {
                 .setData(CalendarContract.Events.CONTENT_URI)
                 .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, inicioMillis)
                 .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, inicioMillis + 3_600_000L)
-                .putExtra(CalendarContract.EXTRA_TITLE, "Reforço VetCard: " + nomeVacina + " (" + nomePet + ")")
-                .putExtra(CalendarContract.EXTRA_DESCRIPTION, "Lembrete de reforço vacinal registrado no VetCard.");
+                .putExtra(CalendarContract.Events.TITLE, "Reforço VetCard: " + nomeVacina + " (" + nomePet + ")")
+                .putExtra(CalendarContract.Events.DESCRIPTION, "Lembrete de reforço vacinal registrado no VetCard.");
 
         try {
             startActivity(intent);
