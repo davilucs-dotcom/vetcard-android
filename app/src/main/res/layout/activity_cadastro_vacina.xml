@@ -11,15 +11,15 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="16dp">
 
-        <!-- Cabeçalho com botão Voltar -->
+        <!-- Cabeçalho -->
         <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp"
                 android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:layout_marginBottom="16dp">
+                android:orientation="horizontal">
 
             <ImageButton
                     android:id="@+id/btnVoltar"
@@ -35,183 +35,317 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
-                    android:text="Cadastrar Vacina"
+                    android:text="@string/cadastro_titulo_novo"
                     android:textColor="@color/vet_primary"
                     android:textSize="22sp"
                     android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Foto do pet -->
-        <LinearLayout
+        <!-- Seletor de Pet no topo -->
+        <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="Pet"
+                android:textColor="@color/vet_text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+        <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardPetSelecionado"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:layout_marginBottom="16dp">
+                android:layout_marginBottom="12dp"
+                app:cardBackgroundColor="@color/vet_surface"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/vet_border"
+                app:strokeWidth="1dp">
 
-            <com.google.android.material.imageview.ShapeableImageView
-                    android:id="@+id/ivFotoPet"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/ic_pet_placeholder"
-                    app:shapeAppearanceOverlay="@style/CircleImageView"
-                    app:strokeColor="@color/vet_primary"
-                    app:strokeWidth="1.5dp" />
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="14dp">
+
+                <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/ivFotoPet"
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/ic_pet_placeholder"
+                        app:shapeAppearanceOverlay="@style/CircleImageView"
+                        app:strokeColor="@color/vet_primary"
+                        app:strokeWidth="1.5dp" />
+
+                <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                    <TextView
+                            android:id="@+id/tvPetSelecionadoNome"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Novo Pet"
+                            android:textColor="@color/vet_text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                    <TextView
+                            android:id="@+id/tvPetSelecionadoInfo"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Preencha os dados abaixo ou toque em Trocar"
+                            android:textColor="@color/vet_text_secondary"
+                            android:textSize="12sp" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnTrocarPet"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="38dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="14dp"
+                        android:text="Trocar"
+                        android:textColor="@color/vet_on_primary_light"
+                        android:textSize="12sp"
+                        app:backgroundTint="@color/vet_primary_light"
+                        app:cornerRadius="19dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Dados completos do pet (exibido ao criar novo pet ou ao tocar para editar) -->
+        <LinearLayout
+                android:id="@+id/llDadosPetExpandido"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:orientation="vertical">
 
             <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnEscolherFoto"
                     style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="14dp"
-                    android:text="Foto do pet (opcional)"
-                    app:cornerRadius="12dp" />
-        </LinearLayout>
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginBottom="10dp"
+                    android:text="Escolher / alterar foto do pet (opcional)"
+                    app:cornerRadius="12dp"
+                    app:strokeColor="@color/vet_border" />
 
-        <!-- Nome do pet -->
-        <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/tilNomePet"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:hint="Nome do pet">
-
-            <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                    android:id="@+id/actvNomePet"
+            <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilNomePet"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:minHeight="56dp"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:paddingTop="14dp"
-                    android:paddingBottom="14dp"
-                    android:inputType="textCapWords"
-                    android:completionThreshold="1" />
-        </com.google.android.material.textfield.TextInputLayout>
+                    android:layout_marginBottom="10dp"
+                    android:hint="@string/hint_nome_pet">
 
-        <!-- Espécie e raça -->
+                <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etNomePet"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textCapWords" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilEspecieRaca"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:hint="@string/hint_especie_raca">
+
+                <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etEspecieRaca"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textCapSentences" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilCodigoChip"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1.35"
+                        android:hint="Microchip (opcional)">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etCodigoChip"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="text" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilPesoKg"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:hint="Peso kg (opcional)">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etPesoKg"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="numberDecimal" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Vacina ou procedimento (abre BottomSheet pesquisável) -->
+        <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="Vacina ou procedimento"
+                android:textColor="@color/vet_text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
         <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/tilEspecieRaca"
+                android:id="@+id/tilNomeVacina"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:hint="Espécie e raça (ex.: Cão - SRD)">
+                android:layout_marginBottom="14dp"
+                app:boxCornerRadiusBottomEnd="14dp"
+                app:boxCornerRadiusBottomStart="14dp"
+                app:boxCornerRadiusTopEnd="14dp"
+                app:boxCornerRadiusTopStart="14dp"
+                app:endIconDrawable="@drawable/ic_chevron_down"
+                app:endIconMode="custom"
+                app:helperText="Toque para buscar ou digitar personalizado">
 
             <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etEspecieRaca"
+                    android:id="@+id/etNomeVacina"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="textCapSentences" />
+                    android:clickable="true"
+                    android:focusable="false"
+                    android:hint="Selecionar vacina ou preventivo"
+                    android:inputType="none" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- Código / Microchip e Peso (kg) -->
+        <!-- Datas lado a lado -->
         <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
                 android:baselineAligned="false"
-                android:orientation="horizontal"
-                android:layout_marginBottom="12dp">
+                android:orientation="horizontal">
 
-            <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/tilCodigoChip"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1.35"
-                    android:layout_marginEnd="8dp"
-                    android:hint="Microchip (opcional)">
-
-                <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etCodigoChip"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="text" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/tilPesoKg"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:hint="Peso kg (opcional)">
+                    android:orientation="vertical">
 
-                <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etPesoKg"
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp"
+                        android:text="Data da aplicação"
+                        android:textColor="@color/vet_text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilDataAplicacao"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="numberDecimal" />
-            </com.google.android.material.textfield.TextInputLayout>
+                        app:boxCornerRadiusBottomEnd="14dp"
+                        app:boxCornerRadiusBottomStart="14dp"
+                        app:boxCornerRadiusTopEnd="14dp"
+                        app:boxCornerRadiusTopStart="14dp"
+                        app:endIconDrawable="@drawable/ic_calendar"
+                        app:endIconMode="custom">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etDataAplicacao"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:clickable="true"
+                            android:focusable="false"
+                            android:fontFeatureSettings="tnum"
+                            android:hint="DD/MM/AAAA"
+                            android:inputType="none" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp"
+                        android:text="Próximo reforço"
+                        android:textColor="@color/vet_text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilDataReforco"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:boxCornerRadiusBottomEnd="14dp"
+                        app:boxCornerRadiusBottomStart="14dp"
+                        app:boxCornerRadiusTopEnd="14dp"
+                        app:boxCornerRadiusTopStart="14dp"
+                        app:endIconDrawable="@drawable/ic_calendar"
+                        app:endIconMode="custom">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etDataReforco"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:clickable="true"
+                            android:focusable="false"
+                            android:fontFeatureSettings="tnum"
+                            android:hint="DD/MM/AAAA"
+                            android:inputType="none" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
         </LinearLayout>
 
-        <!-- Vacina ou procedimento -->
-        <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/tilNomeVacina"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                android:layout_width="match_parent"
+        <!-- Atalhos de intervalo -->
+        <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:hint="Vacina ou procedimento">
+                android:layout_marginBottom="4dp"
+                android:text="Atalho para próximo reforço"
+                android:textColor="@color/vet_text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
-            <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                    android:id="@+id/actvNomeVacina"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="56dp"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:paddingTop="14dp"
-                    android:paddingBottom="14dp"
-                    android:inputType="textCapSentences"
-                    android:completionThreshold="1" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <!-- Data da aplicação -->
-        <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/tilDataAplicacao"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:hint="Data da aplicação"
-                app:helperText="Toque para escolher no calendário">
-
-            <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etDataAplicacao"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:focusable="false"
-                    android:clickable="true"
-                    android:inputType="none" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <!-- Próximo reforço -->
-        <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/tilDataReforco"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:hint="Próximo reforço"
-                app:helperText="Preenchido automaticamente (editável ou por atalho)">
-
-            <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etDataReforco"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:focusable="false"
-                    android:clickable="true"
-                    android:inputType="none" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <!-- Atalhos de intervalo de reforço -->
         <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
                 android:scrollbars="none">
 
             <com.google.android.material.chip.ChipGroup
@@ -252,59 +386,125 @@
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
 
-        <!-- Lote / Clínica / Veterinário -->
+        <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp"
+                android:text="Confirme a data de reforço conforme orientação veterinária"
+                android:textColor="@color/vet_text_secondary"
+                android:textSize="11sp" />
+
+        <!-- Lote / Clínica -->
+        <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="@string/hint_lote_clinica"
+                android:textColor="@color/vet_text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
         <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/tilLoteClinica"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="20dp"
-                android:hint="Lote / Clínica / Veterinário (opcional)">
+                android:layout_marginBottom="14dp"
+                app:boxCornerRadiusBottomEnd="14dp"
+                app:boxCornerRadiusBottomStart="14dp"
+                app:boxCornerRadiusTopEnd="14dp"
+                app:boxCornerRadiusTopStart="14dp">
 
             <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etLoteClinica"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:hint="Ex.: Clínica VetCare • Lote A12"
                     android:inputType="textCapSentences" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- Botões Limpar e Salvar -->
+        <!-- Switch Lembrete no Calendário -->
+        <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                app:cardBackgroundColor="@color/vet_surface_low"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="14dp">
+
+                <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_calendar" />
+
+                <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                    <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Lembrete no Calendário"
+                            android:textColor="@color/vet_text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                    <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Abrir agenda ao salvar a dose"
+                            android:textColor="@color/vet_text_secondary"
+                            android:textSize="12sp" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/switchCalendario"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Botões Limpar e Salvar Dose -->
         <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="12dp">
+                android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnLimpar"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="0dp"
                     android:layout_height="52dp"
-                    android:layout_weight="1"
                     android:layout_marginEnd="8dp"
-                    android:text="Limpar"
-                    app:cornerRadius="12dp" />
+                    android:layout_weight="1"
+                    android:text="@string/btn_limpar"
+                    android:textColor="@color/vet_primary"
+                    app:cornerRadius="26dp"
+                    app:strokeColor="@color/vet_border" />
 
             <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSalvar"
                     android:layout_width="0dp"
                     android:layout_height="52dp"
-                    android:layout_weight="1"
                     android:layout_marginStart="8dp"
-                    android:text="Salvar"
-                    app:cornerRadius="12dp" />
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/vet_primary"
+                    android:text="@string/btn_salvar"
+                    android:textColor="@android:color/white"
+                    app:cornerRadius="26dp" />
         </LinearLayout>
-
-        <!-- Agendar lembrete -->
-        <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnAgendarCalendario"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:text="Agendar lembrete no Calendário"
-                android:textColor="#B45309"
-                app:strokeColor="#B45309"
-                app:cornerRadius="12dp" />
 
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

@@ -1,9 +1,9 @@
 package com.example.vetcard.ui;
 
 import android.content.Context;
-import android.graphics.drawable.Drawable;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.view.LayoutInflater;
-import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
@@ -12,9 +12,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
-
-import androidx.core.content.ContextCompat;
-import androidx.core.graphics.drawable.DrawableCompat;
 
 import com.example.vetcard.R;
 import com.example.vetcard.model.VacinaResumo;
@@ -30,9 +27,6 @@ import java.util.Map;
 
 public class VacinaAdapter extends BaseAdapter {
 
-    private static final int MENU_ID_EDITAR = 1;
-    private static final int MENU_ID_EXCLUIR = 2;
-
     public interface OnVacinaActionListener {
         void onRenovarHoje(VacinaResumo item);
         void onEditar(VacinaResumo item);
@@ -42,9 +36,9 @@ public class VacinaAdapter extends BaseAdapter {
 
     private final Context context;
     private final LayoutInflater inflater;
-    private final OnVacinaActionListener listener;
     private final List<VacinaResumo> itens = new ArrayList<>();
-    private final Map<Long, Boolean> aptidaoCrechePorPet = new HashMap<>();
+    private final Map<Long, Boolean> aptidaoPorPet = new HashMap<>();
+    private final OnVacinaActionListener listener;
 
     public VacinaAdapter(Context context, OnVacinaActionListener listener) {
         this.context = context;
@@ -52,14 +46,14 @@ public class VacinaAdapter extends BaseAdapter {
         this.listener = listener;
     }
 
-    public void atualizarLista(List<VacinaResumo> novaLista, Map<Long, Boolean> mapaAptidao) {
+    public void atualizarLista(List<VacinaResumo> novosItens, Map<Long, Boolean> novaAptidao) {
         itens.clear();
-        if (novaLista != null) {
-            itens.addAll(novaLista);
+        if (novosItens != null) {
+            itens.addAll(novosItens);
         }
-        aptidaoCrechePorPet.clear();
-        if (mapaAptidao != null) {
-            aptidaoCrechePorPet.putAll(mapaAptidao);
+        aptidaoPorPet.clear();
+        if (novaAptidao != null) {
+            aptidaoPorPet.putAll(novaAptidao);
         }
         notifyDataSetChanged();
     }
@@ -91,98 +85,100 @@ public class VacinaAdapter extends BaseAdapter {
         }
 
         VacinaResumo item = getItem(position);
+        String especie = item.getEspecieRaca() != null && !item.getEspecieRaca().isEmpty()
+                ? " (" + item.getEspecieRaca() + ")"
+                : "";
+        holder.tvPet.setText(item.getNomePet() + especie);
+        holder.tvVacina.setText(item.getNomeVacina());
         PetFotoUtils.carregarFoto(holder.ivFotoPet, item.getFotoPath());
 
-        holder.tvPet.setText(item.getNomePet() + " (" + item.getEspecieRaca() + ")");
-        holder.tvVacina.setText(item.getNomeVacina());
+        String aplicacaoBr = DateSemaforoUtils.isoParaBr(item.getDataAplicacaoIso());
+        String reforcoBr = DateSemaforoUtils.isoParaBr(item.getDataReforcoIso());
+        holder.tvDatas.setText("Aplicada: " + aplicacaoBr + "  •  Reforço: " + reforcoBr);
 
-        String datas = "Aplicada: " + DateSemaforoUtils.isoParaBr(item.getDataAplicacaoIso())
-                + "  •  Reforço: " + DateSemaforoUtils.isoParaBr(item.getDataReforcoIso());
-        holder.tvDatas.setText(datas);
-
-        if (item.getLoteClinica() != null && !item.getLoteClinica().trim().isEmpty()) {
+        String lote = item.getLoteClinica() != null ? item.getLoteClinica().trim() : "";
+        String chip = item.getCodigoChip() != null ? item.getCodigoChip().trim() : "";
+        StringBuilder detalhes = new StringBuilder();
+        if (!lote.isEmpty()) {
+            detalhes.append("Lote / Clínica: ").append(lote);
+        }
+        if (!chip.isEmpty()) {
+            if (detalhes.length() > 0) detalhes.append("  •  ");
+            detalhes.append("Chip: ").append(chip);
+        }
+        if (detalhes.length() > 0) {
             holder.tvLote.setVisibility(View.VISIBLE);
-            holder.tvLote.setText("Lote / Clínica: " + item.getLoteClinica().trim());
+            holder.tvLote.setText(detalhes.toString());
         } else {
             holder.tvLote.setVisibility(View.GONE);
         }
 
-        aplicarSemaforo(holder, item.getDataReforcoIso());
+        int status = DateSemaforoUtils.classificarSemaforo(item.getDataReforcoIso());
+        aplicarBadgeStatus(holder, status);
 
-        boolean aptoCreche = Boolean.TRUE.equals(aptidaoCrechePorPet.get(item.getPetId()));
-        aplicarSeloCreche(holder.tvSeloCreche, aptoCreche);
+        boolean apto = Boolean.TRUE.equals(aptidaoPorPet.get(item.getPetId()));
+        aplicarSeloCreche(holder.tvSeloCreche, apto);
 
+        holder.btnEditar.setOnClickListener(v -> listener.onEditar(item));
         holder.btnRenovar.setOnClickListener(v -> listener.onRenovarHoje(item));
-        holder.btnPassaporte.setOnClickListener(v -> listener.onPassaporte(item));
-        holder.btnMais.setOnClickListener(v -> abrirMenuAcoes(v, item));
+        holder.btnMais.setOnClickListener(v -> {
+            PopupMenu popup = new PopupMenu(context, v);
+            popup.getMenu().add(0, 1, 0, R.string.btn_passaporte);
+            popup.getMenu().add(0, 2, 1, R.string.btn_excluir);
+            popup.setOnMenuItemClickListener(menuItem -> {
+                int id = menuItem.getItemId();
+                if (id == 1) {
+                    listener.onPassaporte(item);
+                    return true;
+                } else if (id == 2) {
+                    listener.onExcluir(item);
+                    return true;
+                }
+                return false;
+            });
+            popup.show();
+        });
 
         return convertView;
     }
 
-    private void abrirMenuAcoes(View anchor, VacinaResumo item) {
-        PopupMenu popup = new PopupMenu(context, anchor);
-        popup.getMenu().add(Menu.NONE, MENU_ID_EDITAR, 0, R.string.btn_editar);
-        popup.getMenu().add(Menu.NONE, MENU_ID_EXCLUIR, 1, R.string.btn_excluir);
-        popup.setOnMenuItemClickListener(menuItem -> {
-            int id = menuItem.getItemId();
-            if (id == MENU_ID_EDITAR) {
-                listener.onEditar(item);
-                return true;
-            }
-            if (id == MENU_ID_EXCLUIR) {
-                listener.onExcluir(item);
-                return true;
-            }
-            return false;
-        });
-        popup.show();
-    }
-
-    private void aplicarSeloCreche(TextView tvSelo, boolean apto) {
-        tvSelo.setText(apto ? R.string.selo_creche_apto : R.string.selo_creche_pendente);
-        int corTexto = ContextCompat.getColor(context, apto ? R.color.status_ok : R.color.status_warn);
-        int corFundo = ContextCompat.getColor(context, apto ? R.color.status_ok_bg : R.color.status_warn_bg);
-        tvSelo.setTextColor(corTexto);
-        aplicarTintFundoBadge(tvSelo, corFundo);
-    }
-
-    private void aplicarSemaforo(ViewHolder holder, String dataReforcoIso) {
-        int status = DateSemaforoUtils.classificarSemaforo(dataReforcoIso);
-        holder.tvStatus.setText(DateSemaforoUtils.rotuloStatus(status));
-
-        int corTexto;
-        int corFundo;
-        int iconeRes;
+    private void aplicarBadgeStatus(ViewHolder holder, int status) {
+        int bgColor;
+        int textColor;
+        int iconRes;
 
         if (status == DateSemaforoUtils.STATUS_ATRASADA) {
-            corTexto = ContextCompat.getColor(context, R.color.status_danger);
-            corFundo = ContextCompat.getColor(context, R.color.status_danger_bg);
-            iconeRes = R.drawable.ic_status_danger;
+            bgColor = Color.parseColor("#FFDAD6");
+            textColor = Color.parseColor("#BA1A1A");
+            iconRes = R.drawable.ic_status_danger;
         } else if (status == DateSemaforoUtils.STATUS_PROXIMO) {
-            corTexto = ContextCompat.getColor(context, R.color.status_warn);
-            corFundo = ContextCompat.getColor(context, R.color.status_warn_bg);
-            iconeRes = R.drawable.ic_status_warn;
+            bgColor = Color.parseColor("#FEF0D1");
+            textColor = Color.parseColor("#8C5200");
+            iconRes = R.drawable.ic_status_warn;
         } else {
-            corTexto = ContextCompat.getColor(context, R.color.status_ok);
-            corFundo = ContextCompat.getColor(context, R.color.status_ok_bg);
-            iconeRes = R.drawable.ic_status_ok;
+            bgColor = Color.parseColor("#DCF5E5");
+            textColor = Color.parseColor("#12733A");
+            iconRes = R.drawable.ic_status_ok;
         }
 
-        holder.tvStatus.setTextColor(corTexto);
-        holder.ivStatusIcon.setImageResource(iconeRes);
-        aplicarTintFundoBadge(holder.badgeStatus, corFundo);
+        GradientDrawable bg = (GradientDrawable) holder.badgeStatus.getBackground().mutate();
+        bg.setColor(bgColor);
+        holder.tvStatus.setText(DateSemaforoUtils.rotuloStatus(status));
+        holder.tvStatus.setTextColor(textColor);
+        holder.ivStatusIcon.setImageResource(iconRes);
+        holder.ivStatusIcon.setColorFilter(textColor);
     }
 
-    private void aplicarTintFundoBadge(View badgeView, int corFundo) {
-        Drawable bg = badgeView.getBackground();
-        if (bg != null) {
-            Drawable wrapped = DrawableCompat.wrap(bg.mutate());
-            DrawableCompat.setTint(wrapped, corFundo);
-            badgeView.setBackground(wrapped);
-        }
+    private void aplicarSeloCreche(TextView tv, boolean apto) {
+        int bgColor = apto ? Color.parseColor("#DCF5E5") : Color.parseColor("#FEF0D1");
+        int textColor = apto ? Color.parseColor("#12733A") : Color.parseColor("#8C5200");
+        GradientDrawable bg = (GradientDrawable) tv.getBackground().mutate();
+        bg.setColor(bgColor);
+        tv.setText(apto ? R.string.selo_creche_apto : R.string.selo_creche_pendente);
+        tv.setTextColor(textColor);
     }
 
-    private static class ViewHolder {
+    static class ViewHolder {
         final ShapeableImageView ivFotoPet;
         final TextView tvPet;
         final TextView tvVacina;
@@ -192,8 +188,8 @@ public class VacinaAdapter extends BaseAdapter {
         final TextView tvDatas;
         final TextView tvLote;
         final TextView tvSeloCreche;
+        final MaterialButton btnEditar;
         final MaterialButton btnRenovar;
-        final MaterialButton btnPassaporte;
         final ImageButton btnMais;
 
         ViewHolder(View view) {
@@ -206,8 +202,8 @@ public class VacinaAdapter extends BaseAdapter {
             tvDatas = view.findViewById(R.id.tvItemDatas);
             tvLote = view.findViewById(R.id.tvItemLote);
             tvSeloCreche = view.findViewById(R.id.tvItemSeloCreche);
+            btnEditar = view.findViewById(R.id.btnItemEditar);
             btnRenovar = view.findViewById(R.id.btnItemRenovar);
-            btnPassaporte = view.findViewById(R.id.btnItemPassaporte);
             btnMais = view.findViewById(R.id.btnItemMais);
         }
     }

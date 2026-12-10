@@ -21,6 +21,7 @@ import java.util.List;
 public final class PetFotoUtils {
 
     private static final int TAMANHO_FINAL = 256;
+    private static final int MAX_DIMENSAO_RECORTE = 1280;
     private static final int CACHE_BYTES = 4 * 1024 * 1024;
     private static final LruCache<String, Bitmap> FOTO_CACHE = new LruCache<String, Bitmap>(CACHE_BYTES) {
         @Override
@@ -32,7 +33,7 @@ public final class PetFotoUtils {
     private PetFotoUtils() {
     }
 
-    public static String salvarFotoRecortada(Context context, Uri uri) {
+    public static Bitmap decodificarBitmapParaRecorte(Context context, Uri uri) {
         if (context == null || uri == null) return null;
 
         try {
@@ -45,7 +46,7 @@ public final class PetFotoUtils {
 
             int maxDim = Math.max(bounds.outWidth, bounds.outHeight);
             int sampleSize = 1;
-            while (maxDim / sampleSize > 1024) {
+            while (maxDim / sampleSize > MAX_DIMENSAO_RECORTE) {
                 sampleSize *= 2;
             }
 
@@ -66,7 +67,45 @@ public final class PetFotoUtils {
                 }
                 decoded = rotacionado;
             }
+            return decoded;
+        } catch (Exception e) {
+            return null;
+        }
+    }
 
+    public static Bitmap rotacionarBitmap90Graus(Bitmap source) {
+        if (source == null || source.isRecycled()) {
+            return null;
+        }
+        return rotacionarBitmap(source, 90);
+    }
+
+    public static String salvarBitmapRecortado(Context context, Bitmap bitmapRecortado) {
+        if (context == null || bitmapRecortado == null || bitmapRecortado.isRecycled()) {
+            return null;
+        }
+        Bitmap escalado = null;
+        try {
+            Bitmap paraGravar = bitmapRecortado;
+            if (bitmapRecortado.getWidth() != TAMANHO_FINAL || bitmapRecortado.getHeight() != TAMANHO_FINAL) {
+                escalado = Bitmap.createScaledBitmap(bitmapRecortado, TAMANHO_FINAL, TAMANHO_FINAL, true);
+                paraGravar = escalado;
+            }
+            return gravarJpegEmPets(context, paraGravar);
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (escalado != null && escalado != bitmapRecortado && !escalado.isRecycled()) {
+                escalado.recycle();
+            }
+        }
+    }
+
+    public static String salvarFotoRecortada(Context context, Uri uri) {
+        Bitmap decoded = decodificarBitmapParaRecorte(context, uri);
+        if (decoded == null) return null;
+
+        try {
             int lado = Math.min(decoded.getWidth(), decoded.getHeight());
             int x = (decoded.getWidth() - lado) / 2;
             int y = (decoded.getHeight() - lado) / 2;
@@ -75,15 +114,13 @@ public final class PetFotoUtils {
                 decoded.recycle();
             }
 
-            Bitmap finalBmp = Bitmap.createScaledBitmap(quadrado, TAMANHO_FINAL, TAMANHO_FINAL, true);
-            if (finalBmp != quadrado) {
-                quadrado.recycle();
-            }
-
-            String caminho = gravarJpegEmPets(context, finalBmp);
-            finalBmp.recycle();
+            String caminho = salvarBitmapRecortado(context, quadrado);
+            quadrado.recycle();
             return caminho;
         } catch (Exception e) {
+            if (!decoded.isRecycled()) {
+                decoded.recycle();
+            }
             return null;
         }
     }

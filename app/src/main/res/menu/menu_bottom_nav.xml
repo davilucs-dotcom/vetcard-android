@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+            android:id="@+id/nav_inicio"
+            android:icon="@drawable/ic_nav_home"
+            android:title="@string/nav_inicio" />
+    <item
+            android:id="@+id/nav_carteira"
+            android:icon="@drawable/ic_nav_carteira"
+            android:title="@string/nav_carteira" />
+    <item
+            android:id="@+id/nav_pets"
+            android:icon="@drawable/ic_nav_pets"
+            android:title="@string/nav_pets" />
+    <item
+            android:id="@+id/nav_passaporte"
+            android:icon="@drawable/ic_nav_passaporte"
+            android:title="@string/nav_passaporte" />
+</menu>

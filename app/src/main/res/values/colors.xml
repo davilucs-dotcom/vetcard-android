@@ -1,21 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="vet_primary">#0F766E</color>
-    <color name="vet_primary_dark">#115E59</color>
-    <color name="vet_primary_light">#CCFBF1</color>
-    <color name="vet_accent">#F97316</color>
+    <color name="vet_primary">#005147</color>
+    <color name="vet_primary_dark">#003730</color>
+    <color name="vet_primary_container">#0E6B5E</color>
+    <color name="vet_primary_light">#C7E6DE</color>
+    <color name="vet_on_primary_light">#193530</color>
+    <color name="vet_accent">#B45309</color>
 
-    <color name="vet_background">#F8FAFC</color>
+    <color name="vet_background">#F7FAF8</color>
     <color name="vet_surface">#FFFFFF</color>
-    <color name="vet_border">#E2E8F0</color>
+    <color name="vet_surface_low">#F1F4F2</color>
+    <color name="vet_border">#BEC9C5</color>
+    <color name="vet_border_subtle">#DAE5E1</color>
 
-    <color name="vet_text_primary">#0F172A</color>
-    <color name="vet_text_secondary">#475569</color>
+    <color name="vet_text_primary">#181C1B</color>
+    <color name="vet_text_secondary">#3F4946</color>
 
-    <color name="status_ok">#15803D</color>
-    <color name="status_ok_bg">#DCFCE7</color>
-    <color name="status_warn">#B45309</color>
-    <color name="status_warn_bg">#FEF3C7</color>
-    <color name="status_danger">#B91C1C</color>
-    <color name="status_danger_bg">#FEE2E2</color>
+    <color name="status_ok">#12733A</color>
+    <color name="status_ok_bg">#DCF5E5</color>
+    <color name="status_warn">#8C5200</color>
+    <color name="status_warn_bg">#FEF0D1</color>
+    <color name="status_danger">#BA1A1A</color>
+    <color name="status_danger_bg">#FFDAD6</color>
 </resources>

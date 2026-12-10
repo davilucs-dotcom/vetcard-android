@@ -34,6 +34,7 @@ import com.google.android.material.textfield.TextInputEditText;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -165,10 +166,16 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
 
     private void carregarChipsPetsELista() {
         executor.execute(() -> {
-            List<Pet> pets = petDao.listarTodos();
+            List<Pet> todosPets = petDao.listarTodos();
+            List<Pet> petsComDoses = new ArrayList<>();
+            for (Pet pet : todosPets) {
+                if (vacinaDao.contarPorPet(pet.getId()) > 0) {
+                    petsComDoses.add(pet);
+                }
+            }
             mainHandler.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                atualizarChipsPets(pets);
+                atualizarChipsPets(petsComDoses);
                 carregarLista();
             });
         });
