@@ -618,4 +618,592 @@ public class MainActivity extends AppCompatActivity implements VacinaAdapter.OnV
             btnRenovar.setCornerRadius(Math.round(18 * density));
             btnRenovar.setInsetTop(0);
             btnRenovar.setInsetBottom(0);
-            btnRenovar.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.vet
+            btnRenovar.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.vet_primary_light)));
+            btnRenovar.setTextColor(getColor(R.color.vet_on_primary_light));
+            btnRenovar.setOnClickListener(v -> onRenovarHoje(dose));
+            linhaBase.addView(btnRenovar);
+
+            box.addView(linhaBase);
+            card.addView(box);
+            llInicioProximosReforcos.addView(card);
+        }
+    }
+
+    private void irParaCarteiraComFiltro(int statusFiltro, long petId) {
+        filtroStatusCarteira = statusFiltro;
+        petIdFiltroCarteira = petId;
+        marcarChipStatusCarteira(statusFiltro);
+        bottomNav.setSelectedItemId(R.id.nav_carteira);
+        carregarListaCarteira();
+    }
+
+    private void marcarChipStatusCarteira(int status) {
+        if (status == DateSemaforoUtils.STATUS_ATRASADA) {
+            chipGroupFiltro.check(R.id.chipAtrasadas);
+        } else if (status == DateSemaforoUtils.STATUS_PROXIMO) {
+            chipGroupFiltro.check(R.id.chipProximas);
+        } else if (status == DateSemaforoUtils.STATUS_EM_DIA) {
+            chipGroupFiltro.check(R.id.chipEmDia);
+        } else {
+            chipGroupFiltro.check(R.id.chipTodas);
+        }
+    }
+
+    private void atualizarChipsCarteiraPets(List<Pet> petsComDoses) {
+        if (petsComDoses == null || petsComDoses.size() < 2) {
+            scrollPets.setVisibility(View.GONE);
+            if (petsComDoses == null || petsComDoses.isEmpty()) {
+                petIdFiltroCarteira = -1L;
+            }
+            return;
+        }
+        scrollPets.setVisibility(View.VISIBLE);
+        atualizandoChips = true;
+        chipGroupPets.removeAllViews();
+        Chip chipTodos = criarChipFiltro("Todos os pets", -1L);
+        chipGroupPets.addView(chipTodos);
+
+        int idMarcar = chipTodos.getId();
+        boolean existe = false;
+        for (Pet p : petsComDoses) {
+            Chip c = criarChipFiltro(p.getNome(), p.getId());
+            chipGroupPets.addView(c);
+            if (p.getId() == petIdFiltroCarteira) {
+                idMarcar = c.getId();
+                existe = true;
+            }
+        }
+        if (!existe) petIdFiltroCarteira = -1L;
+        chipGroupPets.check(idMarcar);
+        atualizandoChips = false;
+    }
+
+    private void atualizarChipsPerfilEPassaporte(List<Pet> pets) {
+        atualizandoChips = true;
+        chipGroupPerfilPets.removeAllViews();
+        chipGroupPassaportePets.removeAllViews();
+
+        if (!pets.isEmpty()) {
+            if (buscarPetNoCache(petIdPerfilSelecionado) == null) {
+                petIdPerfilSelecionado = pets.get(0).getId();
+            }
+            if (buscarPetNoCache(petIdPassaporteSelecionado) == null) {
+                petIdPassaporteSelecionado = pets.get(0).getId();
+            }
+
+            int idPerfil = -1;
+            int idPassaporte = -1;
+            for (Pet p : pets) {
+                Chip c1 = criarChipFiltro(p.getNome(), p.getId());
+                chipGroupPerfilPets.addView(c1);
+                if (p.getId() == petIdPerfilSelecionado) idPerfil = c1.getId();
+
+                Chip c2 = criarChipFiltro(p.getNome(), p.getId());
+                chipGroupPassaportePets.addView(c2);
+                if (p.getId() == petIdPassaporteSelecionado) idPassaporte = c2.getId();
+            }
+            if (idPerfil != -1) chipGroupPerfilPets.check(idPerfil);
+            if (idPassaporte != -1) chipGroupPassaportePets.check(idPassaporte);
+        }
+        atualizandoChips = false;
+    }
+
+    private Chip criarChipFiltro(String texto, long petIdTag) {
+        Chip chip = new Chip(this);
+        ChipDrawable drawable = ChipDrawable.createFromAttributes(
+                this, null, 0, com.google.android.material.R.style.Widget_Material3_Chip_Filter);
+        chip.setChipDrawable(drawable);
+        chip.setId(View.generateViewId());
+        chip.setText(texto);
+        chip.setTag(petIdTag);
+        return chip;
+    }
+
+    private void carregarListaCarteira() {
+        final String termo = termoBuscaCarteira;
+        final int filtro = filtroStatusCarteira;
+        final long petId = petIdFiltroCarteira;
+        final int cat = categoriaCarteira;
+
+        executor.execute(() -> {
+            List<VacinaResumo> bruta = vacinaDao.listarResumo(termo, filtro, petId);
+            List<VacinaResumo> filtrada = new ArrayList<>();
+            for (VacinaResumo item : bruta) {
+                boolean antiparas = isAntiparasitario(item.getNomeVacina());
+                if (cat == CAT_VACINAS && antiparas) continue;
+                if (cat == CAT_ANTIPARASITARIOS && !antiparas) continue;
+                filtrada.add(item);
+            }
+            Map<Long, Boolean> aptidaoPorPet = vacinaDao.listarAptidaoCrechePorPet();
+            mainHandler.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                carteiraAdapter.atualizarLista(filtrada, aptidaoPorPet);
+                boolean vazia = filtrada.isEmpty();
+                lvVacinas.setVisibility(vazia ? View.GONE : View.VISIBLE);
+                tvEstadoVazio.setVisibility(vazia ? View.VISIBLE : View.GONE);
+                if (vazia) {
+                    tvEstadoVazio.setText(R.string.carteira_vazia);
+                }
+            });
+        });
+    }
+
+    private void atualizarAbaPets() {
+        Pet pet = buscarPetNoCache(petIdPerfilSelecionado);
+        if (pet == null) {
+            cardPerfilPetSelecionado.setVisibility(View.GONE);
+            btnPerfilNovaDose.setVisibility(View.GONE);
+            llPerfilAcoesSecundarias.setVisibility(View.GONE);
+            tvPerfilSemPets.setVisibility(View.VISIBLE);
+            return;
+        }
+        cardPerfilPetSelecionado.setVisibility(View.VISIBLE);
+        btnPerfilNovaDose.setVisibility(View.VISIBLE);
+        llPerfilAcoesSecundarias.setVisibility(View.VISIBLE);
+        tvPerfilSemPets.setVisibility(View.GONE);
+
+        PetFotoUtils.carregarFoto(ivPerfilFoto, pet.getFotoPath());
+        tvPerfilNome.setText(pet.getNome());
+        tvPerfilEspecie.setText(pet.getEspecieRaca());
+        tvPerfilPeso.setText(pet.getPesoKg() != null && pet.getPesoKg() > 0
+                ? String.format(new Locale("pt", "BR"), "%.1f kg", pet.getPesoKg())
+                : "Não informado");
+        tvPerfilChip.setText(pet.getCodigoChip() != null && !pet.getCodigoChip().trim().isEmpty()
+                ? pet.getCodigoChip().trim()
+                : "Não informado");
+        btnPerfilNovaDose.setText("+ Registrar dose para " + pet.getNome());
+
+        executor.execute(() -> {
+            List<VacinaResumo> doses = vacinaDao.listarPorPet(pet.getId());
+            boolean apto = !doses.isEmpty() && DateSemaforoUtils.isAptoCrecheHotel(doses);
+            mainHandler.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                tvPerfilCreche.setText(apto ? R.string.selo_creche_apto : R.string.selo_creche_pendente);
+                tvPerfilCreche.setTextColor(apto ? getColor(R.color.status_ok) : getColor(R.color.status_warn));
+                GradientDrawable bg = (GradientDrawable) tvPerfilCreche.getBackground().mutate();
+                bg.setColor(apto ? getColor(R.color.status_ok_bg) : getColor(R.color.status_warn_bg));
+            });
+        });
+    }
+
+    private void atualizarAbaPassaporte() {
+        Pet pet = buscarPetNoCache(petIdPassaporteSelecionado);
+        if (pet == null) {
+            cardPassaportePreview.setVisibility(View.GONE);
+            btnPassaportePdf.setVisibility(View.GONE);
+            btnPassaporteTexto.setVisibility(View.GONE);
+            tvPassaporteVazio.setVisibility(View.VISIBLE);
+            return;
+        }
+        executor.execute(() -> {
+            List<VacinaResumo> doses = vacinaDao.listarPorPet(pet.getId());
+            mainHandler.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                dosesPassaporteAtual.clear();
+                dosesPassaporteAtual.addAll(doses);
+
+                if (doses.isEmpty()) {
+                    cardPassaportePreview.setVisibility(View.GONE);
+                    btnPassaportePdf.setVisibility(View.GONE);
+                    btnPassaporteTexto.setVisibility(View.GONE);
+                    tvPassaporteVazio.setVisibility(View.VISIBLE);
+                    return;
+                }
+
+                cardPassaportePreview.setVisibility(View.VISIBLE);
+                btnPassaportePdf.setVisibility(View.VISIBLE);
+                btnPassaporteTexto.setVisibility(View.VISIBLE);
+                tvPassaporteVazio.setVisibility(View.GONE);
+
+                tvPassaporteNome.setText(pet.getNome());
+                PetFotoUtils.carregarFoto(ivPassaporteFoto, pet.getFotoPath());
+                tvPassaporteEspecie.setText(pet.getEspecieRaca());
+                tvPassaportePeso.setText(pet.getPesoKg() != null && pet.getPesoKg() > 0
+                        ? String.format(new Locale("pt", "BR"), "%.1f kg", pet.getPesoKg())
+                        : "Não informado");
+                tvPassaporteDataEmissao.setText(DateSemaforoUtils.hojeBr());
+
+                boolean apto = DateSemaforoUtils.isAptoCrecheHotel(doses);
+                GradientDrawable bgCreche = (GradientDrawable) llPassaporteCreche.getBackground().mutate();
+                bgCreche.setColor(apto ? getColor(R.color.status_ok_bg) : getColor(R.color.status_warn_bg));
+                ivPassaporteCrecheIcon.setImageResource(apto ? R.drawable.ic_status_ok : R.drawable.ic_status_warn);
+                ivPassaporteCrecheIcon.setColorFilter(apto ? getColor(R.color.status_ok) : getColor(R.color.status_warn));
+                tvPassaporteCrecheTitulo.setText(apto
+                        ? "Status Creche / Hotel: APTO"
+                        : "Status Creche / Hotel: PENDENTE");
+                tvPassaporteCrecheTitulo.setTextColor(apto ? getColor(R.color.status_ok) : getColor(R.color.status_warn));
+                tvPassaporteCrecheSubtitulo.setText(apto
+                        ? "Vacinas essenciais em dia"
+                        : "Verificar protocolo vacinal (Antirrábica e Polivalente)");
+                tvPassaporteCrecheSubtitulo.setTextColor(apto ? getColor(R.color.status_ok) : getColor(R.color.status_warn));
+
+                llPassaporteDoses.removeAllViews();
+                float density = getResources().getDisplayMetrics().density;
+                for (VacinaResumo dose : doses) {
+                    int status = DateSemaforoUtils.classificarSemaforo(dose.getDataReforcoIso());
+                    LinearLayout item = new LinearLayout(this);
+                    item.setOrientation(LinearLayout.VERTICAL);
+                    int pad = Math.round(10 * density);
+                    item.setPadding(pad, pad, pad, pad);
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    lp.bottomMargin = Math.round(8 * density);
+                    item.setLayoutParams(lp);
+                    GradientDrawable itemBg = new GradientDrawable();
+                    itemBg.setCornerRadius(12 * density);
+                    itemBg.setStroke(Math.round(1 * density), getColor(R.color.vet_border_subtle));
+                    itemBg.setColor(getColor(R.color.vet_surface));
+                    item.setBackground(itemBg);
+
+                    LinearLayout topo = new LinearLayout(this);
+                    topo.setOrientation(LinearLayout.HORIZONTAL);
+                    topo.setGravity(Gravity.CENTER_VERTICAL);
+
+                    TextView tvV = new TextView(this);
+                    tvV.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                    tvV.setText(dose.getNomeVacina());
+                    tvV.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                    tvV.setTypeface(null, android.graphics.Typeface.BOLD);
+                    tvV.setTextColor(getColor(R.color.vet_text_primary));
+                    topo.addView(tvV);
+
+                    TextView tvS = new TextView(this);
+                    tvS.setText(DateSemaforoUtils.rotuloStatus(status));
+                    tvS.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+                    tvS.setTypeface(null, android.graphics.Typeface.BOLD);
+                    tvS.setTextColor(corTextoStatus(status));
+                    tvS.setPadding(Math.round(8 * density), Math.round(3 * density), Math.round(8 * density), Math.round(3 * density));
+                    GradientDrawable sBg = new GradientDrawable();
+                    sBg.setCornerRadius(99 * density);
+                    sBg.setColor(corFundoStatus(status));
+                    tvS.setBackground(sBg);
+                    topo.addView(tvS);
+                    item.addView(topo);
+
+                    TextView tvD = new TextView(this);
+                    tvD.setText("Aplicada: " + DateSemaforoUtils.isoParaBr(dose.getDataAplicacaoIso())
+                            + "  •  Reforço: " + DateSemaforoUtils.isoParaBr(dose.getDataReforcoIso()));
+                    tvD.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                    tvD.setTextColor(getColor(R.color.vet_text_secondary));
+                    tvD.setFontFeatureSettings("tnum");
+                    LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    dLp.topMargin = Math.round(4 * density);
+                    tvD.setLayoutParams(dLp);
+                    item.addView(tvD);
+
+                    llPassaporteDoses.addView(item);
+                }
+            });
+        });
+    }
+
+    private void abrirDialogCadastroPet(Pet petEdicao) {
+        float density = getResources().getDisplayMetrics().density;
+        int pad = Math.round(18 * density);
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(pad, pad / 2, pad, 0);
+
+        EditText etNome = new EditText(this);
+        etNome.setHint("Nome do pet *");
+        etNome.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        if (petEdicao != null) etNome.setText(petEdicao.getNome());
+        layout.addView(etNome);
+
+        EditText etEspecie = new EditText(this);
+        etEspecie.setHint("Espécie e raça * (ex.: Gata - SRD)");
+        etEspecie.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        if (petEdicao != null) etEspecie.setText(petEdicao.getEspecieRaca());
+        layout.addView(etEspecie);
+
+        EditText etChip = new EditText(this);
+        etChip.setHint("Microchip / código (opcional)");
+        if (petEdicao != null && petEdicao.getCodigoChip() != null) etChip.setText(petEdicao.getCodigoChip());
+        layout.addView(etChip);
+
+        EditText etPeso = new EditText(this);
+        etPeso.setHint("Peso kg (opcional)");
+        etPeso.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        if (petEdicao != null && petEdicao.getPesoKg() != null && petEdicao.getPesoKg() > 0) {
+            etPeso.setText(String.format(Locale.US, "%.1f", petEdicao.getPesoKg()).replace(".0", ""));
+        }
+        layout.addView(etPeso);
+
+        new AlertDialog.Builder(this)
+                .setTitle(petEdicao != null ? "Editar Pet" : "Novo Pet")
+                .setView(layout)
+                .setPositiveButton("Salvar", (d, w) -> {
+                    String nome = etNome.getText().toString().trim();
+                    String especie = etEspecie.getText().toString().trim();
+                    String chip = etChip.getText().toString().trim();
+                    String pesoTxt = etPeso.getText().toString().trim();
+
+                    if (nome.isEmpty() || especie.isEmpty()) {
+                        Toast.makeText(this, "Informe nome e espécie/raça.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Double peso = null;
+                    if (!pesoTxt.isEmpty()) {
+                        try {
+                            peso = Double.parseDouble(pesoTxt.replace(",", "."));
+                            if (peso <= 0 || peso > 250) peso = null;
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                    final Double pesoFinal = peso;
+                    executor.execute(() -> {
+                        if (petEdicao != null) {
+                            petDao.atualizarPet(petEdicao.getId(), nome, especie, chip, petEdicao.getFotoPath(), pesoFinal);
+                            petIdPerfilSelecionado = petEdicao.getId();
+                        } else {
+                            petIdPerfilSelecionado = petDao.buscarOuCriar(nome, especie, chip, "", pesoFinal);
+                        }
+                        mainHandler.post(() -> {
+                            if (isFinishing() || isDestroyed()) return;
+                            recarregarTudo();
+                        });
+                    });
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    private void abrirCadastroNovaDose(long petId) {
+        Intent intent = new Intent(this, CadastroVacinaActivity.class);
+        if (petId > 0) {
+            intent.putExtra(CadastroVacinaActivity.EXTRA_PET_ID, petId);
+        }
+        startActivity(intent);
+        overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
+    }
+
+    private Pet buscarPetNoCache(long id) {
+        for (Pet p : todosPetsCache) {
+            if (p.getId() == id) return p;
+        }
+        return null;
+    }
+
+    private boolean isAntiparasitario(String nomeVacina) {
+        if (nomeVacina == null) return false;
+        String lower = nomeVacina.trim().toLowerCase(new Locale("pt", "BR"));
+        return lower.contains("antipulga")
+                || lower.contains("carrapaticida")
+                || lower.contains("vermífugo")
+                || lower.contains("vermifugo");
+    }
+
+    private int corTextoStatus(int status) {
+        if (status == DateSemaforoUtils.STATUS_ATRASADA) return getColor(R.color.status_danger);
+        if (status == DateSemaforoUtils.STATUS_PROXIMO) return getColor(R.color.status_warn);
+        return getColor(R.color.status_ok);
+    }
+
+    private int corFundoStatus(int status) {
+        if (status == DateSemaforoUtils.STATUS_ATRASADA) return getColor(R.color.status_danger_bg);
+        if (status == DateSemaforoUtils.STATUS_PROXIMO) return getColor(R.color.status_warn_bg);
+        return getColor(R.color.status_ok_bg);
+    }
+
+    private void abrirMenuBackup(View anchor) {
+        PopupMenu popup = new PopupMenu(this, anchor);
+        popup.getMenu().add(0, 1, 0, "Exportar backup (.json)");
+        popup.getMenu().add(0, 2, 1, "Restaurar backup (.json)");
+        popup.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == 1) {
+                String nomeArquivo = "vetcard_backup_" + DateSemaforoUtils.hojeIso() + ".json";
+                exportarBackupLauncher.launch(nomeArquivo);
+                return true;
+            } else if (item.getItemId() == 2) {
+                importarBackupLauncher.launch(new String[]{"application/json", "text/plain", "*/*"});
+                return true;
+            }
+            return false;
+        });
+        popup.show();
+    }
+
+    private void executarExportacaoBackup(Uri uri) {
+        if (uri == null) return;
+        executor.execute(() -> {
+            try {
+                int total = BackupJsonUtils.exportarParaUri(this, uri, petDao, vacinaDao);
+                mainHandler.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(this, "Backup salvo com " + total + " registro(s).", Toast.LENGTH_LONG).show();
+                });
+            } catch (Exception e) {
+                mainHandler.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(this, "Erro ao exportar backup: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        });
+    }
+
+    private void executarImportacaoBackup(Uri uri) {
+        if (uri == null) return;
+        executor.execute(() -> {
+            try {
+                int[] resultado = BackupJsonUtils.importarDeUri(this, uri, petDao, vacinaDao);
+                mainHandler.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    new AlertDialog.Builder(this)
+                            .setTitle("Backup restaurado")
+                            .setMessage("Doses importadas: " + resultado[0]
+                                    + "\nRegistros já existentes (ignorados): " + resultado[1]
+                                    + "\n\nObservação: o arquivo .json restaura apenas dados de pets e vacinas (sem fotos).")
+                            .setPositiveButton("OK", null)
+                            .show();
+                    recarregarTudo();
+                });
+            } catch (Exception e) {
+                mainHandler.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(this, "Erro ao restaurar backup: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        });
+    }
+
+    @Override
+    public void onRenovarHoje(VacinaResumo item) {
+        String hojeIso = DateSemaforoUtils.hojeIso();
+        String[] datasReforco = {
+                DateSemaforoUtils.adicionarDiasIso(hojeIso, 30),
+                DateSemaforoUtils.adicionarDiasIso(hojeIso, 90),
+                DateSemaforoUtils.adicionarMesesIso(hojeIso, 6),
+                DateSemaforoUtils.adicionarUmAnoIso(hojeIso)
+        };
+        String[] opcoes = {
+                "30 dias (" + DateSemaforoUtils.isoParaBr(datasReforco[0]) + ")",
+                "90 dias (" + DateSemaforoUtils.isoParaBr(datasReforco[1]) + ")",
+                "6 meses (" + DateSemaforoUtils.isoParaBr(datasReforco[2]) + ")",
+                "1 ano (" + DateSemaforoUtils.isoParaBr(datasReforco[3]) + ")"
+        };
+
+        int indiceSugerido = DateSemaforoUtils.indiceIntervaloSugerido(
+                item.getDataAplicacaoIso(), item.getDataReforcoIso(), item.getNomeVacina());
+        final int[] escolhido = {indiceSugerido};
+
+        new AlertDialog.Builder(this)
+                .setTitle("Renovar: " + item.getNomeVacina() + " (" + item.getNomePet() + ")")
+                .setSingleChoiceItems(opcoes, indiceSugerido, (dialog, which) -> escolhido[0] = which)
+                .setPositiveButton("Renovar hoje", (dialog, which) -> {
+                    String reforcoIso = datasReforco[escolhido[0]];
+                    executor.execute(() -> {
+                        Vacina novaDose = new Vacina();
+                        novaDose.setPetId(item.getPetId());
+                        novaDose.setNomeVacina(item.getNomeVacina());
+                        novaDose.setDataAplicacaoIso(hojeIso);
+                        novaDose.setDataReforcoIso(reforcoIso);
+                        novaDose.setLoteClinica(item.getLoteClinica());
+                        vacinaDao.inserir(novaDose);
+
+                        mainHandler.post(() -> {
+                            if (isFinishing() || isDestroyed()) return;
+                            Toast.makeText(this, "Dose renovada! Histórico preservado.", Toast.LENGTH_SHORT).show();
+                            recarregarTudo();
+                        });
+                    });
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    @Override
+    public void onEditar(VacinaResumo item) {
+        Intent intent = new Intent(this, CadastroVacinaActivity.class);
+        intent.putExtra(CadastroVacinaActivity.EXTRA_VACINA_ID, item.getVacinaId());
+        startActivity(intent);
+        overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
+    }
+
+    @Override
+    public void onPassaporte(VacinaResumo item) {
+        petIdPassaporteSelecionado = item.getPetId();
+        bottomNav.setSelectedItemId(R.id.nav_passaporte);
+        atualizarAbaPassaporte();
+    }
+
+    private void compartilharTexto(List<VacinaResumo> dosesPet) {
+        String texto = DateSemaforoUtils.gerarTextoPassaporte(dosesPet);
+        Intent intent = new Intent(Intent.ACTION_SEND);
+        intent.setType("text/plain");
+        intent.putExtra(Intent.EXTRA_SUBJECT, "Passaporte VetCard - " + dosesPet.get(0).getNomePet());
+        intent.putExtra(Intent.EXTRA_TEXT, texto);
+        startActivity(Intent.createChooser(intent, "Compartilhar Passaporte"));
+    }
+
+    private void compartilharPdf(List<VacinaResumo> dosesPet) {
+        executor.execute(() -> {
+            try {
+                File pdf = PassaportePdfGenerator.gerarPdfPassaporte(this, dosesPet);
+                Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", pdf);
+                mainHandler.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Intent intent = new Intent(Intent.ACTION_SEND);
+                    intent.setType("application/pdf");
+                    intent.putExtra(Intent.EXTRA_STREAM, uri);
+                    intent.putExtra(Intent.EXTRA_SUBJECT, "Passaporte VetCard - " + dosesPet.get(0).getNomePet());
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(intent, "Compartilhar Passaporte em PDF"));
+                });
+            } catch (IOException e) {
+                mainHandler.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(this, "Erro ao gerar PDF: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                });
+            }
+        });
+    }
+
+    @Override
+    public void onExcluir(VacinaResumo item) {
+        new AlertDialog.Builder(this)
+                .setTitle("Excluir registro")
+                .setMessage("Deseja remover a vacina \"" + item.getNomeVacina() + "\" de " + item.getNomePet() + "?")
+                .setPositiveButton("Excluir", (dialog, which) -> executor.execute(() -> {
+                    vacinaDao.excluir(item.getVacinaId());
+                    int restantes = vacinaDao.contarPorPet(item.getPetId());
+                    mainHandler.post(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        Toast.makeText(this, "Registro excluído.", Toast.LENGTH_SHORT).show();
+                        recarregarTudo();
+                        if (restantes == 0) {
+                            new AlertDialog.Builder(this)
+                                    .setTitle("Pet sem registros")
+                                    .setMessage("Todas as doses de \"" + item.getNomePet() + "\" foram removidas. Deseja remover também o cadastro e a foto dele?")
+                                    .setPositiveButton("Remover pet", (d, w) -> executor.execute(() -> {
+                                        petDao.excluirPorId(item.getPetId());
+                                        String foto = item.getFotoPath();
+                                        if (foto != null && !foto.trim().isEmpty() && petDao.contarReferenciasFoto(foto) == 0) {
+                                            PetFotoUtils.excluirFotoSeExistir(this, foto);
+                                        }
+                                        mainHandler.post(() -> {
+                                            if (isFinishing() || isDestroyed()) return;
+                                            Toast.makeText(this, "Cadastro do pet removido.", Toast.LENGTH_SHORT).show();
+                                            recarregarTudo();
+                                        });
+                                    }))
+                                    .setNegativeButton("Manter pet", null)
+                                    .show();
+                        }
+                    });
+                }))
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (buscaRunnable != null) {
+            mainHandler.removeCallbacks(buscaRunnable);
+        }
+        if (executor != null) {
+            executor.shutdown();
+        }
+    }
+}
