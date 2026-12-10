@@ -223,6 +223,7 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
 
         executor.execute(() -> {
             List<VacinaResumo> lista = vacinaDao.listarResumo(termo, filtro, petId);
+            PetFotoUtils.precarregarNoCache(lista);
             Map<Long, Boolean> aptidaoPorPet = vacinaDao.listarAptidaoCrechePorPet();
             mainHandler.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
@@ -230,8 +231,30 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
                 boolean vazia = lista.isEmpty();
                 lvVacinas.setVisibility(vazia ? View.GONE : View.VISIBLE);
                 tvEstadoVazio.setVisibility(vazia ? View.VISIBLE : View.GONE);
+                if (vazia) {
+                    tvEstadoVazio.setText(obterMensagemEstadoVazio(termo, filtro, petId));
+                }
             });
         });
+    }
+
+    private String obterMensagemEstadoVazio(String termo, int filtro, long petId) {
+        if (termo != null && !termo.trim().isEmpty()) {
+            return "Nenhuma vacina encontrada para \"" + termo.trim() + "\".";
+        }
+        if (filtro == DateSemaforoUtils.STATUS_ATRASADA) {
+            return "Nenhuma dose atrasada — tudo em dia!";
+        }
+        if (filtro == DateSemaforoUtils.STATUS_PROXIMO) {
+            return "Nenhum reforço previsto para os próximos 15 dias.";
+        }
+        if (filtro == DateSemaforoUtils.STATUS_EM_DIA) {
+            return "Nenhuma dose em dia encontrada neste filtro.";
+        }
+        if (petId > 0) {
+            return "Nenhuma dose encontrada para este pet.";
+        }
+        return "Nenhuma vacina cadastrada ainda.\nToque no botão + para registrar a primeira dose.";
     }
 
     @Override
@@ -389,7 +412,7 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
             mainHandler.removeCallbacks(buscaRunnable);
         }
         if (executor != null) {
-            executor.shutdownNow();
+            executor.shutdown();
         }
     }
 }

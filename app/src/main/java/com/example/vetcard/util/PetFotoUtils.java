@@ -10,11 +10,13 @@ import android.util.LruCache;
 import android.widget.ImageView;
 
 import com.example.vetcard.R;
+import com.example.vetcard.model.VacinaResumo;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 
 public final class PetFotoUtils {
 
@@ -126,6 +128,29 @@ public final class PetFotoUtils {
                 arquivo.delete();
             }
         } catch (IOException ignored) {
+        }
+    }
+
+    public static void precarregarNoCache(List<VacinaResumo> itens) {
+        if (itens == null || itens.isEmpty()) {
+            return;
+        }
+        for (VacinaResumo item : itens) {
+            String fotoPath = item.getFotoPath();
+            if (fotoPath == null || fotoPath.trim().isEmpty()) {
+                continue;
+            }
+            Bitmap cached = FOTO_CACHE.get(fotoPath);
+            if (cached != null && !cached.isRecycled()) {
+                continue;
+            }
+            File arquivo = new File(fotoPath);
+            if (arquivo.exists()) {
+                Bitmap bmp = BitmapFactory.decodeFile(arquivo.getAbsolutePath());
+                if (bmp != null) {
+                    FOTO_CACHE.put(fotoPath, bmp);
+                }
+            }
         }
     }
 

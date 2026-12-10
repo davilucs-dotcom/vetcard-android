@@ -1,7 +1,10 @@
 package com.example.vetcard;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -14,14 +17,15 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import com.example.vetcard.data.PetDao;
 import com.example.vetcard.data.VacinaDao;
 import com.example.vetcard.model.VacinaResumo;
 import com.example.vetcard.ui.CadastroVacinaActivity;
-import com.example.vetcard.ui.CarteiraDigitalActivity;
 import com.example.vetcard.util.BackupJsonUtils;
 import com.example.vetcard.util.DateSemaforoUtils;
+import com.example.vetcard.util.ReforcoNotificationHelper;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 
@@ -43,16 +47,29 @@ public class MainActivity extends AppCompatActivity {
 
     private ActivityResultLauncher<String> exportarBackupLauncher;
     private ActivityResultLauncher<String[]> importarBackupLauncher;
+    private ActivityResultLauncher<String> permissaoNotificacaoLauncher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        ReforcoNotificationHelper.criarCanal(this);
+        ReforcoNotificationHelper.agendarVerificacaoDiaria(this);
+
         petDao = new PetDao(this);
         vacinaDao = new VacinaDao(this);
         executor = Executors.newSingleThreadExecutor();
         mainHandler = new Handler(Looper.getMainLooper());
+
+        permissaoNotificacaoLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(),
+                concedida -> {
+                    if (concedida) {
+                        ReforcoNotificationHelper.agendarVerificacaoDiaria(this);
+                    }
+                }
+        );
 
         exportarBackupLauncher = registerForActivityResult(
                 new ActivityResultContracts.CreateDocument("application/json"),
@@ -63,6 +80,12 @@ public class MainActivity extends AppCompatActivity {
                 new ActivityResultContracts.OpenDocument(),
                 this::executarImportacaoBackup
         );
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            permissaoNotificacaoLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
 
         tvCountEmDia = findViewById(R.id.tvCountEmDia);
         tvCountProximo = findViewById(R.id.tvCountProximo);
@@ -193,7 +216,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onDestroy() {
         super.onDestroy();
         if (executor != null) {
-            executor.shutdownNow();
+            executor.shutdown();
         }
     }
 }

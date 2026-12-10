@@ -640,7 +640,7 @@ public class CadastroVacinaActivity extends AppCompatActivity {
         }
         super.onDestroy();
         if (executor != null) {
-            executor.shutdownNow();
+            executor.shutdown();
         }
     }
 }

@@ -1,9 +1,13 @@
 package com.example.vetcard.util;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.pdf.PdfDocument;
 import android.text.Layout;
@@ -25,6 +29,7 @@ public final class PassaportePdfGenerator {
     private static final int MARGIN_X = 40;
     private static final int CONTENT_WIDTH = PAGE_WIDTH - (MARGIN_X * 2);
     private static final int MAX_Y = 780;
+    private static final int FOTO_SIZE_PDF = 76;
 
     private PassaportePdfGenerator() {
     }
@@ -35,6 +40,7 @@ public final class PassaportePdfGenerator {
         }
 
         PdfDocument document = new PdfDocument();
+        Bitmap fotoPet = null;
         try {
             TextPaint tituloPaint = criarTextPaint("#1F6F6B", 20f, true);
             TextPaint subtituloPaint = criarTextPaint("#475569", 11.5f, false);
@@ -53,6 +59,8 @@ public final class PassaportePdfGenerator {
             String especieRaca = primeiro.getEspecieRaca() != null ? primeiro.getEspecieRaca() : "";
             String chip = primeiro.getCodigoChip() != null ? primeiro.getCodigoChip().trim() : "";
 
+            fotoPet = carregarBitmapFoto(primeiro.getFotoPath());
+
             int pageNumber = 1;
             PdfDocument.Page page = document.startPage(
                     new PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create());
@@ -64,16 +72,25 @@ public final class PassaportePdfGenerator {
             y += desenharTextoComQuebra(canvas, "Emitido offline em " + DateSemaforoUtils.hojeBr(), subtituloPaint, MARGIN_X, y, CONTENT_WIDTH);
             y += 8;
             canvas.drawLine(MARGIN_X, y, PAGE_WIDTH - MARGIN_X, y, linhaPaint);
-            y += 18;
+            y += 16;
 
-            y += desenharTextoComQuebra(canvas, "Pet: " + nomePet, secaoPaint, MARGIN_X, y, CONTENT_WIDTH);
+            int yInicioBlocoPet = y;
+            int larguraDadosPet = fotoPet != null ? (CONTENT_WIDTH - FOTO_SIZE_PDF - 16) : CONTENT_WIDTH;
+
+            if (fotoPet != null) {
+                float fotoX = PAGE_WIDTH - MARGIN_X - FOTO_SIZE_PDF;
+                float fotoY = yInicioBlocoPet;
+                desenharFotoCircular(canvas, fotoPet, fotoX, fotoY, FOTO_SIZE_PDF);
+            }
+
+            y += desenharTextoComQuebra(canvas, "Pet: " + nomePet, secaoPaint, MARGIN_X, y, larguraDadosPet);
             y += 2;
             if (!especieRaca.isEmpty()) {
-                y += desenharTextoComQuebra(canvas, "Espécie / Raça: " + especieRaca, textoPaint, MARGIN_X, y, CONTENT_WIDTH);
+                y += desenharTextoComQuebra(canvas, "Espécie / Raça: " + especieRaca, textoPaint, MARGIN_X, y, larguraDadosPet);
                 y += 2;
             }
             if (!chip.isEmpty()) {
-                y += desenharTextoComQuebra(canvas, "Chip / Código: " + chip, textoPaint, MARGIN_X, y, CONTENT_WIDTH);
+                y += desenharTextoComQuebra(canvas, "Chip / Código: " + chip, textoPaint, MARGIN_X, y, larguraDadosPet);
                 y += 2;
             }
             y += desenharTextoComQuebra(
@@ -82,9 +99,13 @@ public final class PassaportePdfGenerator {
                     seloPaint,
                     MARGIN_X,
                     y,
-                    CONTENT_WIDTH
+                    larguraDadosPet
             );
-            y += 10;
+
+            if (fotoPet != null) {
+                y = Math.max(y, yInicioBlocoPet + FOTO_SIZE_PDF);
+            }
+            y += 12;
 
             canvas.drawLine(MARGIN_X, y, PAGE_WIDTH - MARGIN_X, y, linhaPaint);
             y += 18;
@@ -155,15 +176,63 @@ public final class PassaportePdfGenerator {
             if (!pasta.exists() && !pasta.mkdirs()) {
                 throw new IOException("Não foi possível criar a pasta de passaportes.");
             }
+            limparPdfsAntigos(pasta);
 
             String nomeLimpo = nomePet.replaceAll("[^a-zA-Z0-9_-]", "_").toLowerCase(Locale.ROOT);
-            File pdfFile = new File(pasta, "passaporte_" + nomeLimpo + ".pdf");
+            if (nomeLimpo.isEmpty()) {
+                nomeLimpo = "pet";
+            }
+            File pdfFile = new File(pasta, "passaporte_" + primeiro.getPetId() + "_" + nomeLimpo + ".pdf");
             try (FileOutputStream fos = new FileOutputStream(pdfFile)) {
                 document.writeTo(fos);
             }
             return pdfFile;
         } finally {
+            if (fotoPet != null && !fotoPet.isRecycled()) {
+                fotoPet.recycle();
+            }
             document.close();
+        }
+    }
+
+    private static Bitmap carregarBitmapFoto(String fotoPath) {
+        if (fotoPath == null || fotoPath.trim().isEmpty()) {
+            return null;
+        }
+        File arquivo = new File(fotoPath);
+        if (!arquivo.exists()) {
+            return null;
+        }
+        return BitmapFactory.decodeFile(arquivo.getAbsolutePath());
+    }
+
+    private static void desenharFotoCircular(Canvas canvas, Bitmap bitmap, float x, float y, int size) {
+        RectF destino = new RectF(x, y, x + size, y + size);
+        Path clip = new Path();
+        clip.addOval(destino, Path.Direction.CW);
+
+        canvas.save();
+        canvas.clipPath(clip);
+        canvas.drawBitmap(bitmap, null, destino, new Paint(Paint.FILTER_BITMAP_FLAG));
+        canvas.restore();
+
+        Paint borda = new Paint(Paint.ANTI_ALIAS_FLAG);
+        borda.setStyle(Paint.Style.STROKE);
+        borda.setStrokeWidth(1.5f);
+        borda.setColor(Color.parseColor("#CBD5E1"));
+        canvas.drawOval(destino, borda);
+    }
+
+    private static void limparPdfsAntigos(File pasta) {
+        File[] arquivos = pasta.listFiles();
+        if (arquivos == null) {
+            return;
+        }
+        for (File arquivo : arquivos) {
+            if (arquivo.isFile() && arquivo.getName().endsWith(".pdf")) {
+                //noinspection ResultOfMethodCallIgnored
+                arquivo.delete();
+            }
         }
     }
 
