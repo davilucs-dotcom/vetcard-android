@@ -1,18 +1,26 @@
 package com.example.vetcard;
 
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.widget.ImageButton;
+import android.widget.PopupMenu;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.example.vetcard.data.PetDao;
 import com.example.vetcard.data.VacinaDao;
 import com.example.vetcard.model.VacinaResumo;
 import com.example.vetcard.ui.CadastroVacinaActivity;
 import com.example.vetcard.ui.CarteiraDigitalActivity;
+import com.example.vetcard.util.BackupJsonUtils;
 import com.example.vetcard.util.DateSemaforoUtils;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
@@ -28,24 +36,42 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvDestaqueTitulo;
     private TextView tvDestaqueSubtitulo;
 
+    private PetDao petDao;
     private VacinaDao vacinaDao;
     private ExecutorService executor;
     private Handler mainHandler;
+
+    private ActivityResultLauncher<String> exportarBackupLauncher;
+    private ActivityResultLauncher<String[]> importarBackupLauncher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        petDao = new PetDao(this);
         vacinaDao = new VacinaDao(this);
         executor = Executors.newSingleThreadExecutor();
         mainHandler = new Handler(Looper.getMainLooper());
+
+        exportarBackupLauncher = registerForActivityResult(
+                new ActivityResultContracts.CreateDocument("application/json"),
+                this::executarExportacaoBackup
+        );
+
+        importarBackupLauncher = registerForActivityResult(
+                new ActivityResultContracts.OpenDocument(),
+                this::executarImportacaoBackup
+        );
 
         tvCountEmDia = findViewById(R.id.tvCountEmDia);
         tvCountProximo = findViewById(R.id.tvCountProximo);
         tvCountAtrasada = findViewById(R.id.tvCountAtrasada);
         tvDestaqueTitulo = findViewById(R.id.tvDestaqueTitulo);
         tvDestaqueSubtitulo = findViewById(R.id.tvDestaqueSubtitulo);
+
+        ImageButton btnMenuBackup = findViewById(R.id.btnMenuBackup);
+        btnMenuBackup.setOnClickListener(this::abrirMenuBackup);
 
         MaterialCardView cardEmDia = findViewById(R.id.cardEmDia);
         MaterialCardView cardProximo = findViewById(R.id.cardProximo);
@@ -62,6 +88,66 @@ public class MainActivity extends AppCompatActivity {
 
         btnAbrirCarteira.setOnClickListener(v ->
                 abrirCarteiraComFiltro(DateSemaforoUtils.STATUS_TODOS));
+    }
+
+    private void abrirMenuBackup(View anchor) {
+        PopupMenu popup = new PopupMenu(this, anchor);
+        popup.getMenu().add(0, 1, 0, "Exportar backup (.json)");
+        popup.getMenu().add(0, 2, 1, "Restaurar backup (.json)");
+        popup.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == 1) {
+                String nomeArquivo = "vetcard_backup_" + DateSemaforoUtils.hojeIso() + ".json";
+                exportarBackupLauncher.launch(nomeArquivo);
+                return true;
+            } else if (item.getItemId() == 2) {
+                importarBackupLauncher.launch(new String[]{"application/json", "text/plain", "*/*"});
+                return true;
+            }
+            return false;
+        });
+        popup.show();
+    }
+
+    private void executarExportacaoBackup(Uri uri) {
+        if (uri == null) return;
+        executor.execute(() -> {
+            try {
+                int total = BackupJsonUtils.exportarParaUri(this, uri, petDao, vacinaDao);
+                mainHandler.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(this, "Backup salvo com " + total + " registro(s).", Toast.LENGTH_LONG).show();
+                });
+            } catch (Exception e) {
+                mainHandler.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(this, "Erro ao exportar backup: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        });
+    }
+
+    private void executarImportacaoBackup(Uri uri) {
+        if (uri == null) return;
+        executor.execute(() -> {
+            try {
+                int[] resultado = BackupJsonUtils.importarDeUri(this, uri, petDao, vacinaDao);
+                mainHandler.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(
+                            this,
+                            "Backup restaurado: " + resultado[0] + " dose(s) importada(s), "
+                                    + resultado[1] + " ignorada(s)/já existente(s).",
+                            Toast.LENGTH_LONG
+                    ).show();
+                    atualizarPainel();
+                });
+            } catch (Exception e) {
+                mainHandler.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(this, "Erro ao restaurar backup: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        });
     }
 
     @Override

@@ -8,6 +8,7 @@ import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
+import android.widget.HorizontalScrollView;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -19,11 +20,14 @@ import androidx.core.content.FileProvider;
 import com.example.vetcard.R;
 import com.example.vetcard.data.PetDao;
 import com.example.vetcard.data.VacinaDao;
+import com.example.vetcard.model.Pet;
 import com.example.vetcard.model.Vacina;
 import com.example.vetcard.model.VacinaResumo;
 import com.example.vetcard.util.DateSemaforoUtils;
 import com.example.vetcard.util.PassaportePdfGenerator;
 import com.example.vetcard.util.PetFotoUtils;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipDrawable;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
@@ -41,6 +45,8 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
 
     private TextInputEditText etBusca;
     private ChipGroup chipGroupFiltro;
+    private HorizontalScrollView scrollPets;
+    private ChipGroup chipGroupPets;
     private ListView lvVacinas;
     private TextView tvEstadoVazio;
 
@@ -52,7 +58,9 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
     private Runnable buscaRunnable;
 
     private int filtroAtual = DateSemaforoUtils.STATUS_TODOS;
+    private long petIdFiltroAtual = -1L;
     private String termoAtual = "";
+    private boolean atualizandoChipsPets = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -68,6 +76,8 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
 
         etBusca = findViewById(R.id.etBusca);
         chipGroupFiltro = findViewById(R.id.chipGroupFiltro);
+        scrollPets = findViewById(R.id.scrollPets);
+        chipGroupPets = findViewById(R.id.chipGroupPets);
         lvVacinas = findViewById(R.id.lvVacinas);
         tvEstadoVazio = findViewById(R.id.tvEstadoVazio);
 
@@ -86,7 +96,7 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
     @Override
     protected void onResume() {
         super.onResume();
-        carregarLista();
+        carregarChipsPetsELista();
     }
 
     private void marcarChipInicial(int status) {
@@ -119,6 +129,19 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
             carregarLista();
         });
 
+        chipGroupPets.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (atualizandoChipsPets || checkedIds.isEmpty()) {
+                return;
+            }
+            Chip selecionado = group.findViewById(checkedIds.get(0));
+            if (selecionado != null && selecionado.getTag() instanceof Long) {
+                petIdFiltroAtual = (Long) selecionado.getTag();
+            } else {
+                petIdFiltroAtual = -1L;
+            }
+            carregarLista();
+        });
+
         etBusca.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -140,12 +163,66 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
         });
     }
 
+    private void carregarChipsPetsELista() {
+        executor.execute(() -> {
+            List<Pet> pets = petDao.listarTodos();
+            mainHandler.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                atualizarChipsPets(pets);
+                carregarLista();
+            });
+        });
+    }
+
+    private void atualizarChipsPets(List<Pet> pets) {
+        if (pets == null || pets.size() < 2) {
+            scrollPets.setVisibility(View.GONE);
+            petIdFiltroAtual = -1L;
+            return;
+        }
+
+        scrollPets.setVisibility(View.VISIBLE);
+        atualizandoChipsPets = true;
+        chipGroupPets.removeAllViews();
+
+        Chip chipTodos = criarChipFiltro("Todos os pets", -1L);
+        chipGroupPets.addView(chipTodos);
+
+        int idParaMarcar = chipTodos.getId();
+        boolean petAindaExiste = false;
+        for (Pet p : pets) {
+            Chip chipPet = criarChipFiltro(p.getNome(), p.getId());
+            chipGroupPets.addView(chipPet);
+            if (p.getId() == petIdFiltroAtual) {
+                idParaMarcar = chipPet.getId();
+                petAindaExiste = true;
+            }
+        }
+        if (!petAindaExiste) {
+            petIdFiltroAtual = -1L;
+        }
+        chipGroupPets.check(idParaMarcar);
+        atualizandoChipsPets = false;
+    }
+
+    private Chip criarChipFiltro(String texto, long petIdTag) {
+        Chip chip = new Chip(this);
+        ChipDrawable drawable = ChipDrawable.createFromAttributes(
+                this, null, 0, com.google.android.material.R.style.Widget_Material3_Chip_Filter);
+        chip.setChipDrawable(drawable);
+        chip.setId(View.generateViewId());
+        chip.setText(texto);
+        chip.setTag(petIdTag);
+        return chip;
+    }
+
     private void carregarLista() {
         final String termo = termoAtual;
         final int filtro = filtroAtual;
+        final long petId = petIdFiltroAtual;
 
         executor.execute(() -> {
-            List<VacinaResumo> lista = vacinaDao.listarResumo(termo, filtro);
+            List<VacinaResumo> lista = vacinaDao.listarResumo(termo, filtro, petId);
             Map<Long, Boolean> aptidaoPorPet = vacinaDao.listarAptidaoCrechePorPet();
             mainHandler.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
@@ -275,7 +352,7 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
                     mainHandler.post(() -> {
                         if (isFinishing() || isDestroyed()) return;
                         Toast.makeText(this, "Registro excluído.", Toast.LENGTH_SHORT).show();
-                        carregarLista();
+                        carregarChipsPetsELista();
                         if (restantes == 0) {
                             perguntarExcluirPetSemDoses(item);
                         }
@@ -298,6 +375,7 @@ public class CarteiraDigitalActivity extends AppCompatActivity implements Vacina
                     mainHandler.post(() -> {
                         if (isFinishing() || isDestroyed()) return;
                         Toast.makeText(this, "Cadastro do pet removido.", Toast.LENGTH_SHORT).show();
+                        carregarChipsPetsELista();
                     });
                 }))
                 .setNegativeButton("Manter pet", null)

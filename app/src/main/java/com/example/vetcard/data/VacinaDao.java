@@ -62,6 +62,23 @@ public class VacinaDao {
         return 0;
     }
 
+    public boolean existeDose(long petId, String nomeVacina, String dataAplicacaoIso, String dataReforcoIso) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        String sql = "SELECT 1 FROM " + VacinaEntry.TABLE_NAME +
+                " WHERE " + VacinaEntry.COL_PET_ID + " = ?" +
+                " AND LOWER(" + VacinaEntry.COL_NOME_VACINA + ") = LOWER(?)" +
+                " AND " + VacinaEntry.COL_DATA_APLICACAO + " = ?" +
+                " AND " + VacinaEntry.COL_DATA_REFORCO + " = ? LIMIT 1";
+        try (Cursor c = db.rawQuery(sql, new String[]{
+                String.valueOf(petId),
+                nomeVacina.trim(),
+                dataAplicacaoIso,
+                dataReforcoIso
+        })) {
+            return c.moveToFirst();
+        }
+    }
+
     public VacinaResumo buscarPorId(long vacinaId) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
         String sql = baseSelectJoin() + " WHERE v." + VacinaEntry.COL_ID + " = ? LIMIT 1";
@@ -74,18 +91,32 @@ public class VacinaDao {
     }
 
     public List<VacinaResumo> listarResumo(String termoBusca, int filtroStatus) {
+        return listarResumo(termoBusca, filtroStatus, -1L);
+    }
+
+    public List<VacinaResumo> listarResumo(String termoBusca, int filtroStatus, long petIdFiltro) {
         List<VacinaResumo> resultado = new ArrayList<>();
         SQLiteDatabase db = dbHelper.getReadableDatabase();
 
         StringBuilder sql = new StringBuilder(baseSelectJoin());
         List<String> args = new ArrayList<>();
+        List<String> condicoes = new ArrayList<>();
+
+        if (petIdFiltro > 0) {
+            condicoes.add("v." + VacinaEntry.COL_PET_ID + " = ?");
+            args.add(String.valueOf(petIdFiltro));
+        }
 
         if (termoBusca != null && !termoBusca.trim().isEmpty()) {
             String like = "%" + termoBusca.trim() + "%";
-            sql.append(" WHERE p.").append(PetEntry.COL_NOME).append(" LIKE ? COLLATE NOCASE")
-                    .append(" OR v.").append(VacinaEntry.COL_NOME_VACINA).append(" LIKE ? COLLATE NOCASE");
+            condicoes.add("(p." + PetEntry.COL_NOME + " LIKE ? COLLATE NOCASE"
+                    + " OR v." + VacinaEntry.COL_NOME_VACINA + " LIKE ? COLLATE NOCASE)");
             args.add(like);
             args.add(like);
+        }
+
+        if (!condicoes.isEmpty()) {
+            sql.append(" WHERE ").append(String.join(" AND ", condicoes));
         }
         sql.append(" ORDER BY v.").append(VacinaEntry.COL_DATA_REFORCO).append(" ASC");
 

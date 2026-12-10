@@ -97,6 +97,23 @@
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
 
+        <HorizontalScrollView
+                android:id="@+id/scrollPets"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+            <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroupPets"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:selectionRequired="true"
+                    app:singleLine="true"
+                    app:singleSelection="true" />
+        </HorizontalScrollView>
+
         <ListView
                 android:id="@+id/lvVacinas"
                 android:layout_width="match_parent"

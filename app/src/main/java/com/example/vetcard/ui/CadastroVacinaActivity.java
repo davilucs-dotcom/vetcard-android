@@ -41,6 +41,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -95,6 +96,9 @@ public class CadastroVacinaActivity extends AppCompatActivity {
     private final List<String> fotosTemporariasCriadas = new ArrayList<>();
     private boolean salvoComSucesso = false;
     private boolean atualizandoChipInternamente = false;
+    private boolean carregandoFormulario = false;
+    private boolean reforcoManualmenteEditado = false;
+    private int ultimoChipSugeridoPorVacina = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -201,6 +205,27 @@ public class CadastroVacinaActivity extends AppCompatActivity {
                 this, android.R.layout.simple_dropdown_item_1line, VACINAS_COMUNS
         );
         actvNomeVacina.setAdapter(vacinaAdapter);
+        actvNomeVacina.setOnItemClickListener((parent, view, position, id) -> {
+            if (!carregandoFormulario) {
+                aplicarSugestaoPorVacina(textoDe(actvNomeVacina), true);
+            }
+        });
+        actvNomeVacina.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (!carregandoFormulario) {
+                    aplicarSugestaoPorVacina(s != null ? s.toString().trim() : "", false);
+                }
+            }
+        });
 
         executor.execute(() -> {
             List<Pet> pets = petDao.listarTodos();
@@ -226,6 +251,42 @@ public class CadastroVacinaActivity extends AppCompatActivity {
         });
     }
 
+    private void aplicarSugestaoPorVacina(String nomeVacina, boolean forcarRecalculo) {
+        int chipSugerido = chipSugeridoParaVacina(nomeVacina);
+        if (chipSugerido == -1) {
+            ultimoChipSugeridoPorVacina = -1;
+            return;
+        }
+        if (!forcarRecalculo && chipSugerido == ultimoChipSugeridoPorVacina) {
+            return;
+        }
+        ultimoChipSugeridoPorVacina = chipSugerido;
+        reforcoManualmenteEditado = false;
+
+        atualizandoChipInternamente = true;
+        chipGroupIntervalo.check(chipSugerido);
+        atualizandoChipInternamente = false;
+
+        if (!dataAplicacaoIso.isEmpty()) {
+            aplicarIntervaloSelecionado(chipSugerido);
+            tilDataReforco.setError(null);
+        }
+    }
+
+    private int chipSugeridoParaVacina(String nomeVacina) {
+        if (nomeVacina == null || nomeVacina.trim().isEmpty()) {
+            return -1;
+        }
+        String lower = nomeVacina.trim().toLowerCase(new Locale("pt", "BR"));
+        if (lower.contains("antipulga") || lower.contains("carrapaticida")) {
+            return R.id.chip30Dias;
+        }
+        if (lower.contains("vermífugo") || lower.contains("vermifugo")) {
+            return R.id.chip90Dias;
+        }
+        return R.id.chip1Ano;
+    }
+
     private void configurarSeletoresDeData() {
         etDataAplicacao.setOnClickListener(v -> abrirDatePicker(true));
         etDataReforco.setOnClickListener(v -> abrirDatePicker(false));
@@ -236,6 +297,7 @@ public class CadastroVacinaActivity extends AppCompatActivity {
             if (atualizandoChipInternamente || checkedIds.isEmpty()) {
                 return;
             }
+            reforcoManualmenteEditado = false;
             if (dataAplicacaoIso.isEmpty()) {
                 dataAplicacaoIso = DateSemaforoUtils.hojeIso();
                 etDataAplicacao.setText(DateSemaforoUtils.isoParaBr(dataAplicacaoIso));
@@ -276,15 +338,20 @@ public class CadastroVacinaActivity extends AppCompatActivity {
                         if (chipMarcado != -1) {
                             aplicarIntervaloSelecionado(chipMarcado);
                             tilDataReforco.setError(null);
-                        } else if (dataReforcoIso.isEmpty() || vacinaIdEdicao <= 0) {
+                        } else if (!reforcoManualmenteEditado) {
+                            int chipSugerido = chipSugeridoParaVacina(textoDe(actvNomeVacina));
+                            if (chipSugerido == -1) {
+                                chipSugerido = R.id.chip1Ano;
+                            }
+                            ultimoChipSugeridoPorVacina = chipSugerido;
                             atualizandoChipInternamente = true;
-                            chipGroupIntervalo.check(R.id.chip1Ano);
+                            chipGroupIntervalo.check(chipSugerido);
                             atualizandoChipInternamente = false;
-                            dataReforcoIso = DateSemaforoUtils.adicionarUmAnoIso(iso);
-                            etDataReforco.setText(DateSemaforoUtils.isoParaBr(dataReforcoIso));
+                            aplicarIntervaloSelecionado(chipSugerido);
                             tilDataReforco.setError(null);
                         }
                     } else {
+                        reforcoManualmenteEditado = true;
                         dataReforcoIso = iso;
                         etDataReforco.setText(DateSemaforoUtils.isoParaBr(iso));
                         tilDataReforco.setError(null);
@@ -387,6 +454,7 @@ public class CadastroVacinaActivity extends AppCompatActivity {
                     finish();
                     return;
                 }
+                carregandoFormulario = true;
                 petIdEdicao = resumo.getPetId();
                 actvNomePet.setText(resumo.getNomePet(), false);
                 etEspecieRaca.setText(resumo.getEspecieRaca());
@@ -394,6 +462,8 @@ public class CadastroVacinaActivity extends AppCompatActivity {
                     etCodigoChip.setText(resumo.getCodigoChip());
                 }
                 actvNomeVacina.setText(resumo.getNomeVacina(), false);
+                ultimoChipSugeridoPorVacina = chipSugeridoParaVacina(resumo.getNomeVacina());
+                reforcoManualmenteEditado = false;
                 dataAplicacaoIso = resumo.getDataAplicacaoIso();
                 dataReforcoIso = resumo.getDataReforcoIso();
                 etDataAplicacao.setText(DateSemaforoUtils.isoParaBr(dataAplicacaoIso));
@@ -404,6 +474,7 @@ public class CadastroVacinaActivity extends AppCompatActivity {
                 fotoPathAtual = resumo.getFotoPath() != null ? resumo.getFotoPath() : "";
                 fotoPathOriginalBanco = fotoPathAtual;
                 PetFotoUtils.carregarFoto(ivFotoPet, fotoPathAtual);
+                carregandoFormulario = false;
             });
         });
     }
@@ -507,6 +578,7 @@ public class CadastroVacinaActivity extends AppCompatActivity {
 
     private void limparFormulario() {
         limparErros();
+        carregandoFormulario = true;
         actvNomePet.setText("");
         etEspecieRaca.setText("");
         etCodigoChip.setText("");
@@ -514,8 +586,12 @@ public class CadastroVacinaActivity extends AppCompatActivity {
         etDataAplicacao.setText("");
         etDataReforco.setText("");
         etLoteClinica.setText("");
+        carregandoFormulario = false;
+
         dataAplicacaoIso = "";
         dataReforcoIso = "";
+        reforcoManualmenteEditado = false;
+        ultimoChipSugeridoPorVacina = -1;
         fotoPathAtual = "";
         if (vacinaIdEdicao <= 0) {
             fotoPathOriginalBanco = "";
